@@ -311,3 +311,35 @@ body {
   outline: 2px solid var(--iris-focus);
   outline-offset: -2px;
 }
+
+.selectable-grid {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.selectable-grid img {
+  -webkit-user-drag: none;
+}
+.tile-placeholder[data-selected] {
+  outline: 2px solid var(--iris-focus);
+}
+.selection-box {
+  position: fixed;
+  pointer-events: none;
+  z-index: 3;
+  background: color-mix(in srgb, var(--iris-focus) 14%, transparent);
+  outline: 1px solid var(--iris-focus);
+}
+.selection-bar {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--iris-py) + env(safe-area-inset-bottom));
+  background: var(--iris-background);
+  width: max-content;
+  max-width: 100%;
+}
+.grid-section:has(.selection-bar),
+.home:has(.selection-bar) {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}

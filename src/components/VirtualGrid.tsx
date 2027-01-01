@@ -1,9 +1,12 @@
+import { useGridSelection } from '../hooks/useGridSelection'
+import { Joined, Cell, Button } from '@auspices/iris'
 import {
   useEffect,
   useRef,
   useState,
   useCallback,
   type ReactNode,
+  type MouseEvent,
   type RefObject,
 } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -28,8 +31,8 @@ const MAX_SNAPSHOTS = 50
 export type TileLocation = {
   index: number
   per: number
-  selected: ReadonlySet<number>
-  toggle: (id: number) => void
+  selected: boolean
+  select: (index: number, event: MouseEvent) => void
   focusRef?: (node: HTMLElement | null) => void
 }
 type Props = {
@@ -48,16 +51,7 @@ export function VirtualGrid({
 }: Props) {
   const { key: entry } = useLocation()
   const [per] = useState(gridPageSize)
-  const [selected, setSelected] = useState(() => new Set<number>())
-  const toggle = useCallback((id: number) => {
-    setSelected((current) => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }, [])
-
+  const { selected, select, clear, box, root } = useGridSelection(total)
   const start = useInitialIndex(total, legacyPer ?? per)
   const [restore] = useState(() => gridSnapshots.get(entry) ?? null)
   const localGrid = useRef<VirtuosoGridHandle>(null)
@@ -94,61 +88,79 @@ export function VirtualGrid({
   }, [grid])
 
   return (
-    <VirtuosoGrid
-      ref={grid}
-      useWindowScroll
-      totalCount={total}
-      initialTopMostItemIndex={restore ? 0 : start}
-      restoreStateFrom={restore}
-      stateChanged={(snapshot) => {
-        gridSnapshots.delete(entry)
-        gridSnapshots.set(entry, snapshot)
-        if (gridSnapshots.size > MAX_SNAPSHOTS) {
-          const oldest = gridSnapshots.keys().next().value
-          if (oldest !== undefined) gridSnapshots.delete(oldest)
-        }
-      }}
-      rangeChanged={({ startIndex }) => {
-        firstVisible.current = startIndex
-      }}
-      onKeyDown={(event) => {
-        const target = event.target
-        if (!(target instanceof HTMLElement) || !target.matches('.iris-file'))
-          return
-        const files = target.closest<HTMLElement>('.iris-files')
-        const index = Number(
-          target.closest<HTMLElement>('.grid-tile')?.dataset.index
-        )
-        if (!files || !Number.isInteger(index)) return
-        const columns =
-          getComputedStyle(files).gridTemplateColumns.split(' ').length
-        const steps: Record<string, number> = {
-          ArrowLeft: -1,
-          ArrowRight: 1,
-          ArrowUp: -columns,
-          ArrowDown: columns,
-        }
-        if (!(event.key in steps)) return
-        event.preventDefault()
-        const next = index + steps[event.key]
-        if (next < 0 || next >= total) return
-        setFocusIndex(next)
-        if (!files.querySelector('[data-index="' + next + '"]'))
-          grid.current?.scrollToIndex({ index: next, align: 'center' })
-      }}
-      context={label}
-      components={components}
-      listClassName="content-grid iris-files"
-      itemClassName="grid-item"
-      itemContent={(index) =>
-        children({
-          index,
-          per,
-          selected,
-          toggle,
-          focusRef: index === focusIndex ? focusTile : undefined,
-        })
-      }
-    />
+    <>
+      <div
+        ref={root}
+        className="selectable-grid"
+        onDragStart={(event) => event.preventDefault()}
+      >
+        <VirtuosoGrid
+          ref={grid}
+          useWindowScroll
+          totalCount={total}
+          initialTopMostItemIndex={restore ? 0 : start}
+          restoreStateFrom={restore}
+          stateChanged={(snapshot) => {
+            gridSnapshots.delete(entry)
+            gridSnapshots.set(entry, snapshot)
+            if (gridSnapshots.size > MAX_SNAPSHOTS) {
+              const oldest = gridSnapshots.keys().next().value
+              if (oldest !== undefined) gridSnapshots.delete(oldest)
+            }
+          }}
+          rangeChanged={({ startIndex }) => {
+            firstVisible.current = startIndex
+          }}
+          onKeyDown={(event) => {
+            const target = event.target
+            if (
+              !(target instanceof HTMLElement) ||
+              !target.matches('.iris-file')
+            )
+              return
+            const files = target.closest<HTMLElement>('.iris-files')
+            const index = Number(
+              target.closest<HTMLElement>('.grid-tile')?.dataset.index
+            )
+            if (!files || !Number.isInteger(index)) return
+            const columns =
+              getComputedStyle(files).gridTemplateColumns.split(' ').length
+            const steps: Record<string, number> = {
+              ArrowLeft: -1,
+              ArrowRight: 1,
+              ArrowUp: -columns,
+              ArrowDown: columns,
+            }
+            if (!(event.key in steps)) return
+            event.preventDefault()
+            const next = index + steps[event.key]
+            if (next < 0 || next >= total) return
+            setFocusIndex(next)
+            if (!files.querySelector('[data-index="' + next + '"]'))
+              grid.current?.scrollToIndex({ index: next, align: 'center' })
+          }}
+          context={label}
+          components={components}
+          listClassName="content-grid iris-files"
+          itemClassName="grid-item"
+          itemContent={(index) =>
+            children({
+              index,
+              per,
+              selected: selected.has(index),
+              select,
+              focusRef: index === focusIndex ? focusTile : undefined,
+            })
+          }
+        />
+      </div>
+      {box && <div className="selection-box" style={box} />}
+      {selected.size > 0 && (
+        <Joined data-selection-controls="" className="selection-bar">
+          <Cell role="status">{selected.size} selected</Cell>
+          <Button onClick={clear}>clear</Button>
+        </Joined>
+      )}
+    </>
   )
 }

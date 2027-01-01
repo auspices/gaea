@@ -472,3 +472,44 @@ test('login can reveal and hide the entered password without submitting', async 
   await expect(password).toHaveValue('example only')
   expect(calls('LoginPageMutation')).toHaveLength(0)
 })
+
+for (const path of ['/xs', '/xs/examples']) {
+  test('grid selection, shortcuts and marquee on ' + path, async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 870 })
+    await mockAtlas(page, 32, 32)
+    await page.goto(path)
+    const tile = (i: number) =>
+      page.locator('.grid-tile[data-index="' + i + '"] .iris-file')
+    const selected = () =>
+      page
+        .locator('.grid-tile:has([aria-pressed=true])')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => Number(node.getAttribute('data-index')))
+        )
+    await tile(1).click()
+    await tile(3).click({ modifiers: ['Meta'] })
+    expect(await selected()).toEqual([1, 3])
+    await tile(1).click({ modifiers: ['Meta'] })
+    expect(await selected()).toEqual([3])
+    await tile(3).click({ modifiers: ['Shift'] })
+    expect(await selected()).toEqual([1, 2, 3])
+    await tile(0).click()
+    expect(await selected()).toEqual([0])
+    await page.keyboard.press('Meta+a')
+    await expect(page.getByText('32 selected')).toBeVisible()
+    await page.keyboard.press('Escape')
+    expect(await selected()).toEqual([])
+    const a = (await tile(0).boundingBox())!
+    const b = (await tile(5).boundingBox())!
+    await page.mouse.move(a.x + 10, a.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(b.x + 20, b.y + 20, { steps: 6 })
+    await expect(page.locator('.selection-box')).toBeVisible()
+    await page.mouse.up()
+    expect(await selected()).toEqual([0, 1, 4, 5])
+    await expect(page.getByText('4 selected')).toBeVisible()
+    await page.mouse.click(a.x + a.width + 5, a.y + 30)
+    await expect(page.locator('.selection-bar')).toHaveCount(0)
+    expect(await selected()).toEqual([])
+  })
+}

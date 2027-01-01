@@ -98,7 +98,7 @@ const GridTile = memo(function GridTile({
   per,
   collectionId,
   selected,
-  toggle,
+  select,
   focusRef,
 }: TileProps) {
   const { observe, offset, variables, fetchPolicy } = useVisiblePage(index, per)
@@ -122,13 +122,16 @@ const GridTile = memo(function GridTile({
           collection={collection}
           item={content}
           focusRef={focusRef}
-          selected={selected.has(content.id)}
-          toggle={() => toggle(content.id)}
+          selected={selected}
+          onSelect={(event) => select(index, event)}
         />
       ) : error && !loading ? (
         <Button onClick={() => refetch()}>try again</Button>
       ) : (
-        <Skeleton className="tile-placeholder" />
+        <Skeleton
+          data-selected={selected || undefined}
+          className="tile-placeholder"
+        />
       )}
     </div>
   )

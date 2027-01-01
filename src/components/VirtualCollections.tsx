@@ -116,7 +116,7 @@ function Channel({
   per,
   focusRef,
   selected,
-  toggle,
+  select,
   highlighted,
 }: TileLocation & { highlighted: boolean }) {
   const { observe, variables, offset, fetchPolicy } = useVisiblePage(index, per)
@@ -138,13 +138,16 @@ function Channel({
           key={collection.id}
           item={collection}
           focusRef={focusRef}
-          selected={selected.has(collection.id)}
-          toggle={() => toggle(collection.id)}
+          selected={selected}
+          onSelect={(event) => select(index, event)}
         />
       ) : error && !loading ? (
         <Button onClick={() => refetch()}>try again</Button>
       ) : (
-        <Skeleton className="tile-placeholder" />
+        <Skeleton
+          data-selected={selected || undefined}
+          className="tile-placeholder"
+        />
       )}
     </div>
   )

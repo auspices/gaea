@@ -1,3 +1,4 @@
+import type { MouseEventHandler } from 'react'
 import { FileTile } from '@auspices/iris'
 import { gql } from 'graphql-tag'
 import {
@@ -55,7 +56,7 @@ export function CollectionContent({
   item,
   selected,
   focusRef,
-  toggle,
+  onSelect,
 }: {
   collection?: CollectionContentCollectionFragment
   item:
@@ -63,7 +64,7 @@ export function CollectionContent({
     | CollectionContentEntityCollectionFragment
   focusRef?: (node: HTMLButtonElement | null) => void
   selected: boolean
-  toggle: () => void
+  onSelect: MouseEventHandler
 }) {
   const navigate = useNavigate()
   const hrefs = useHrefs()
@@ -81,7 +82,7 @@ export function CollectionContent({
         ref={focusRef}
         label={entity.label}
         aria-pressed={selected}
-        onClick={toggle}
+        onClick={onSelect}
         onDoubleClick={open}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
