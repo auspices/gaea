@@ -590,6 +590,25 @@ test('legacy collection URLs start at the right item without loading page one', 
   )
 })
 
+test('collection preview rows keep the same gap as columns', async ({
+  page,
+}) => {
+  await mockAtlas(page, 4)
+  await page.goto('/xs')
+  const blocks = page.locator('.collection-preview .miniatures > span')
+  await expect(blocks).toHaveCount(4)
+  for (const width of [912, 375, 320]) {
+    await page.setViewportSize({ width, height: 700 })
+    const [first, second, third] = await blocks.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().toJSON())
+    )
+    const gap = second.left - first.right
+    expect(gap).toBeGreaterThan(0)
+    expect(third.top - first.bottom).toBeCloseTo(gap, 1)
+    expect(first.width).toBeCloseTo(first.height, 1)
+  }
+})
+
 test('the collection grid loads only visible pages and supports keyboard navigation', async ({
   page,
 }) => {
