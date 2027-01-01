@@ -98,7 +98,7 @@ export const CreateCollection: React.FC<CreateCollectionProps> = ({
           <ClearableInput
             ref={setContextualRef('primaryInput')}
             name="title"
-            placeholder="find or create collection"
+            placeholder="find or create"
             aria-label="Find or create collection"
             value={value}
             onValueChange={handleChange}

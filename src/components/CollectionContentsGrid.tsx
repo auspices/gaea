@@ -1,25 +1,8 @@
 import { Button, Skeleton } from '@auspices/iris'
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { memo, useCallback, useLayoutEffect, useState } from 'react'
 import { useApolloClient, useQuery } from '@apollo/client'
-import { useLocation } from 'react-router-dom'
-import {
-  VirtuosoGrid,
-  type GridListProps,
-  type GridStateSnapshot,
-  type VirtuosoGridHandle,
-} from 'react-virtuoso'
-import {
-  gridPageSize,
-  useInitialIndex,
-  useVisiblePage,
-} from '../hooks/useVisiblePage'
+import { VirtualGrid, type TileLocation } from './VirtualGrid'
+import { useVisiblePage } from '../hooks/useVisiblePage'
 import { gql } from 'graphql-tag'
 import {
   COLLECTION_CONTENT_COLLECTION_FRAGMENT,
@@ -73,28 +56,12 @@ const HOME_CONTENTS_QUERY = gql`
 `
 
 type GridProps = { total: number; collectionId?: string; owner: string }
-const components = {
-  List: ({
-    context: _context,
-    ...props
-  }: GridListProps & { context?: unknown }) => (
-    <div {...props} role="group" aria-label="Contents" />
-  ),
-}
-
-// Keep recent Back/Forward positions without retaining any tile DOM.
-const gridSnapshots = new Map<string, GridStateSnapshot>()
-const MAX_SNAPSHOTS = 50
 
 export function CollectionContentsGrid({
   collectionId,
   total,
   owner,
 }: GridProps) {
-  const { key: entry } = useLocation()
-  const [per] = useState(gridPageSize)
-  const start = useInitialIndex(total, per)
-  const [restore] = useState(() => gridSnapshots.get(entry) ?? null)
   const [selected, setSelected] = useState(new Set<number>())
   const client = useApolloClient()
   // Discard stale offsets after inserts, moves and removals, including pages
@@ -127,106 +94,21 @@ export function CollectionContentsGrid({
     })
   }, [])
 
-  const grid = useRef<VirtuosoGridHandle>(null)
-  const firstVisible = useRef(0)
-  const [focusIndex, setFocusIndex] = useState<number>()
-  const focusTile = useCallback((node: HTMLButtonElement | null) => {
-    if (!node) return
-    node.focus()
-    setFocusIndex(undefined)
-  }, [])
-
-  // The same pixel offset can be thousands of items away after a column change.
-  useEffect(() => {
-    let width = window.innerWidth
-    let timer: number
-    let anchor: number | undefined
-    const resize = () => {
-      if (width === window.innerWidth) return
-      width = window.innerWidth
-      anchor ??= firstVisible.current
-      window.clearTimeout(timer)
-      // Let Virtuoso measure the new viewport and tile dimensions first.
-      timer = window.setTimeout(() => {
-        if (anchor) grid.current?.scrollToIndex(anchor)
-        anchor = undefined
-      }, 60)
-    }
-    window.addEventListener('resize', resize)
-    return () => {
-      window.removeEventListener('resize', resize)
-      window.clearTimeout(timer)
-    }
-  }, [])
-
   return (
-    <VirtuosoGrid
-      ref={grid}
-      useWindowScroll
-      totalCount={total}
-      initialTopMostItemIndex={restore ? 0 : Math.min(start, total - 1)}
-      restoreStateFrom={restore}
-      stateChanged={(snapshot) => {
-        gridSnapshots.delete(entry)
-        gridSnapshots.set(entry, snapshot)
-        if (gridSnapshots.size > MAX_SNAPSHOTS) {
-          const oldest = gridSnapshots.keys().next().value
-          if (oldest !== undefined) gridSnapshots.delete(oldest)
-        }
-      }}
-      rangeChanged={({ startIndex }) => {
-        firstVisible.current = startIndex
-      }}
-      onKeyDown={(event) => {
-        const target = event.target
-        if (
-          !(target instanceof HTMLButtonElement) ||
-          !target.classList.contains('iris-file')
-        )
-          return
-        const files = target.closest<HTMLElement>('.iris-files')
-        const index = Number(
-          target.closest<HTMLElement>('.grid-tile')?.dataset.index
-        )
-        if (!files || !Number.isInteger(index)) return
-        const columns =
-          getComputedStyle(files).gridTemplateColumns.split(' ').length
-        const steps: Record<string, number> = {
-          ArrowLeft: -1,
-          ArrowRight: 1,
-          ArrowUp: -columns,
-          ArrowDown: columns,
-        }
-        if (!(event.key in steps)) return
-        event.preventDefault()
-        const next = index + steps[event.key]
-        if (next < 0 || next >= total) return
-        setFocusIndex(next)
-        if (!files.querySelector('[data-index="' + next + '"]'))
-          grid.current?.scrollToIndex({ index: next, align: 'center' })
-      }}
-      components={components}
-      listClassName="content-grid iris-files"
-      itemClassName="grid-item"
-      itemContent={(index) => (
+    <VirtualGrid label="Contents" total={total}>
+      {(location) => (
         <GridTile
-          index={index}
-          per={per}
+          {...location}
           collectionId={collectionId}
-          focusRef={index === focusIndex ? focusTile : undefined}
           selected={selected}
           toggle={toggle}
         />
       )}
-    />
+    </VirtualGrid>
   )
 }
-
-type TileProps = {
-  index: number
-  per: number
+type TileProps = TileLocation & {
   collectionId?: string
-  focusRef?: (node: HTMLButtonElement | null) => void
   selected: Set<number>
   toggle: (id: number) => void
 }

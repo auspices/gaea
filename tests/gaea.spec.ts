@@ -31,6 +31,7 @@ async function mockAtlas(page: Page, total = 2, rowCount = 1) {
     metadata: { year: 2022, note: 'old' },
     counts: { contents: items.length },
     within: [],
+    preview: items.slice(0, 4),
     updatedAt: 'today',
   }
   const user = {
@@ -297,17 +298,21 @@ test('legacy collection URLs start at the right item without loading page one', 
   )
 })
 
-test('the collection index loads only the visible rows and supports keyboard navigation', async ({
+test('the collection grid loads only visible pages and supports keyboard navigation', async ({
   page,
 }) => {
-  const calls = await mockAtlas(page, 2, 1000)
+  await page.setViewportSize({ width: 1100, height: 770 })
+  const calls = await mockAtlas(page, 4, 1008)
   await page.goto('/xs')
   await expect(page.getByText('Collection 0', { exact: true })).toBeVisible()
-  const rows = () => calls('CollectionRowsQuery').map((call) => call.page)
-  expect(rows()).toEqual([1])
+  await expect(
+    page.locator('.channel').first().locator('.miniatures > span')
+  ).toHaveCount(4)
+  const pages = () => calls('CollectionTilesQuery').map((call) => call.page)
+  expect(pages()).toEqual([1])
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
-  await expect(page.getByText('Collection 999', { exact: true })).toBeVisible()
-  expect(rows()).toEqual([1, 42])
+  await expect(page.getByText('Collection 1007', { exact: true })).toBeVisible()
+  expect(pages()).toEqual([1, 84])
   await page.evaluate(() => scrollTo(0, 0))
   await expect(page.getByText('Collection 0', { exact: true })).toBeVisible()
   const input = page.getByLabel('Find or create collection')
@@ -371,4 +376,25 @@ test('publishing, rotating the key and unpublishing update the visible endpoint'
   await expect(endpoint).toHaveCount(0)
   await expect(button('publish')).toBeVisible()
   expect(calls('UnpublishCollectionMutation')).toEqual([{ id: '1' }])
+})
+
+test('mobile collection tiles open with one tap and keep the main index on Back', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  await mockAtlas(page, 4, 96)
+  await page.goto('/xs')
+  const grid = page.getByRole('group', { name: 'Collections' })
+  await expect(grid).toBeVisible()
+  expect(
+    await grid.evaluate(
+      (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length
+    )
+  ).toBe(2)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  const tile = page.getByText('Collection 95', { exact: true })
+  await tile.click()
+  await expect(page).toHaveURL('/xs/collection-95')
+  await page.goBack()
+  await expect(tile).toBeInViewport()
 })

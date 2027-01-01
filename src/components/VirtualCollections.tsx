@@ -1,4 +1,4 @@
-import { Button, Cell, Skeleton } from '@auspices/iris'
+import { Button, Skeleton } from '@auspices/iris'
 import { useApolloClient, useQuery } from '@apollo/client'
 import { gql } from 'graphql-tag'
 import {
@@ -8,30 +8,36 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useLocation } from 'react-router-dom'
-import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso'
+import { Link } from 'react-router-dom'
+import type { VirtuosoGridHandle } from 'react-virtuoso'
+import { VirtualGrid, type TileLocation } from './VirtualGrid'
 import type {
-  CollectionRowsQuery,
-  CollectionRowsQueryVariables,
+  CollectionTilesQuery,
+  CollectionTilesQueryVariables,
 } from '../generated/graphql'
-import { useContextualRef } from '../hooks'
+import { HREFS, useContextualRef } from '../hooks'
 import { useInitialIndex, useVisiblePage } from '../hooks/useVisiblePage'
-import { CollectionStub, COLLECTION_STUB_FRAGMENT } from './CollectionStub'
+import { COLLECTION_STUB_FRAGMENT } from './CollectionStub'
+import {
+  CollectionPreview,
+  COLLECTION_PREVIEW_FRAGMENT,
+} from './CollectionPreview'
 
-const COLLECTION_ROWS_QUERY = gql`
-  query CollectionRowsQuery($page: Int!, $per: Int!) {
+const COLLECTION_TILES_QUERY = gql`
+  query CollectionTilesQuery($page: Int!, $per: Int!) {
     me {
       id
       collections(page: $page, per: $per) {
         ...CollectionStubFragment
+        ...CollectionPreviewFragment
       }
     }
   }
   ${COLLECTION_STUB_FRAGMENT}
+  ${COLLECTION_PREVIEW_FRAGMENT}
 `
 
-const PER = 24
-const positions = new Map<string, number>()
+const LEGACY_PER = 24
 
 export function VirtualCollections({
   userId,
@@ -40,13 +46,9 @@ export function VirtualCollections({
   userId: number
   total: number
 }) {
-  const { key } = useLocation()
-  const start = useInitialIndex(total, PER)
-  const [initial] = useState(() =>
-    Math.min(positions.get(key) ?? start, total - 1)
-  )
+  const initial = useInitialIndex(total, LEGACY_PER)
   const [highlight, setHighlight] = useState<number>()
-  const list = useRef<VirtuosoHandle>(null)
+  const grid = useRef<VirtuosoGridHandle>(null)
   const container = useRef<HTMLDivElement>(null)
   const { getContextualRef } = useContextualRef()
   const client = useApolloClient()
@@ -54,10 +56,11 @@ export function VirtualCollections({
     client.cache.evict({ id: 'User:' + userId, fieldName: 'collections' })
   }, [client, userId])
 
-  // The search input keeps focus while the highlighted row moves across pages.
+  // The search input keeps focus while the highlighted tile moves across pages.
   const move = useEffectEvent((event: KeyboardEvent) => {
     if (
       event.target !== getContextualRef('primaryInput').current ||
+      (event.target instanceof HTMLInputElement && event.target.value !== '') ||
       event.defaultPrevented ||
       event.isComposing
     )
@@ -82,7 +85,11 @@ export function VirtualCollections({
             Math.max(0, highlight + (event.key === 'ArrowDown' ? 1 : -1))
           )
     setHighlight(next)
-    list.current?.scrollIntoView({ index: next })
+    const tile = container.current?.querySelector<HTMLElement>(
+      '.grid-tile[data-index="' + next + '"]'
+    )
+    if (tile) tile.scrollIntoView({ block: 'nearest' })
+    else grid.current?.scrollToIndex({ index: next, align: 'center' })
   })
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
@@ -93,45 +100,52 @@ export function VirtualCollections({
   }, [])
 
   return (
-    <div ref={container}>
-      <Virtuoso
-        ref={list}
-        useWindowScroll
-        totalCount={total}
-        initialTopMostItemIndex={initial}
-        rangeChanged={({ startIndex }) => {
-          positions.delete(key)
-          positions.set(key, startIndex)
-          if (positions.size > 50) {
-            const oldest = positions.keys().next().value
-            if (oldest !== undefined) positions.delete(oldest)
-          }
-        }}
-        itemContent={(index) => (
-          <Row index={index} highlighted={highlight === index} />
+    <div ref={container} className="grid-section">
+      <VirtualGrid
+        label="Collections"
+        total={total}
+        gridRef={grid}
+        square
+        legacyPer={LEGACY_PER}
+      >
+        {(location) => (
+          <Channel {...location} highlighted={highlight === location.index} />
         )}
-      />
+      </VirtualGrid>
     </div>
   )
 }
 
-function Row({ index, highlighted }: { index: number; highlighted: boolean }) {
-  const { observe, variables, offset, fetchPolicy } = useVisiblePage(index, PER)
+function Channel({
+  index,
+  per,
+  focusRef,
+  highlighted,
+}: TileLocation & { highlighted: boolean }) {
+  const { observe, variables, offset, fetchPolicy } = useVisiblePage(index, per)
   const { data, error, loading, refetch } = useQuery<
-    CollectionRowsQuery,
-    CollectionRowsQueryVariables
-  >(COLLECTION_ROWS_QUERY, { variables, fetchPolicy })
+    CollectionTilesQuery,
+    CollectionTilesQueryVariables
+  >(COLLECTION_TILES_QUERY, { variables, fetchPolicy })
   const collection = data?.me.collections[offset]
   return (
-    <div className="virtual-row" ref={observe}>
+    <div className="grid-tile" ref={observe} data-index={index}>
       {collection ? (
-        <CollectionStub collection={collection} highlighted={highlighted} />
+        <Link
+          ref={focusRef}
+          to={HREFS.collection(collection.slug)}
+          className="channel preview collection-preview"
+          data-highlighted={highlighted || undefined}
+          title={collection.updatedAt}
+        >
+          <span className="channel-title">{collection.title}</span>
+          <span className="count">{collection.counts.contents || '∅'}</span>
+          <CollectionPreview collection={collection} />
+        </Link>
       ) : error && !loading ? (
         <Button onClick={() => refetch()}>try again</Button>
       ) : (
-        <Cell>
-          <Skeleton className="row-placeholder" />
-        </Cell>
+        <Skeleton className="tile-placeholder" />
       )}
     </div>
   )

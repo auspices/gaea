@@ -1125,6 +1125,13 @@ export type PublishCollectionMutationVariables = Exact<{
 
 export type PublishCollectionMutation = { __typename?: 'Mutation', publishCollection?: { __typename?: 'PublishCollectionPayload', collection: { __typename?: 'Collection', id: number, key?: string | null } } | null };
 
+export type UnpublishCollectionMutationVariables = Exact<{
+  id: Scalars['ID'];
+}>;
+
+
+export type UnpublishCollectionMutation = { __typename?: 'Mutation', unpublishCollection?: { __typename?: 'UnpublishCollectionPayload', collection: { __typename?: 'Collection', id: number, key?: string | null } } | null };
+
 export type RemoveFromCollectionMutationVariables = Exact<{
   contentId: Scalars['ID'];
 }>;
@@ -1147,20 +1154,13 @@ export type SampleCollectionContentQueryVariables = Exact<{
 
 export type SampleCollectionContentQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, collection: { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number }> } } };
 
-export type UnpublishCollectionMutationVariables = Exact<{
-  id: Scalars['ID'];
-}>;
-
-
-export type UnpublishCollectionMutation = { __typename?: 'Mutation', unpublishCollection?: { __typename?: 'UnpublishCollectionPayload', collection: { __typename?: 'Collection', id: number, key?: string | null } } | null };
-
-export type CollectionRowsQueryVariables = Exact<{
+export type CollectionTilesQueryVariables = Exact<{
   page: Scalars['Int'];
   per: Scalars['Int'];
 }>;
 
 
-export type CollectionRowsQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } }> } };
+export type CollectionTilesQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number }, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> }> } };
 
 export type AddEntityToCollectionMutationVariables = Exact<{
   id: Scalars['ID'];
