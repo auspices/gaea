@@ -24,7 +24,7 @@ import { gridPageSize, useInitialIndex } from '../hooks/useVisiblePage'
 
 const components = {
   List: ({ context, ...props }: GridListProps & { context: string }) => (
-    <div {...props} role="group" aria-label={context} />
+    <div {...props} role="group" aria-label={context} tabIndex={-1} />
   ),
 }
 

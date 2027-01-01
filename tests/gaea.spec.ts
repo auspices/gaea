@@ -527,6 +527,39 @@ for (const path of ['/xs', '/xs/examples']) {
       ).toBeCloseTo(caption!.y, 0)
     }
   )
+  test(
+    'lasso stays active when the starting tile unmounts on ' + path,
+    async ({ page }) => {
+      await page.setViewportSize({ width: 1100, height: 770 })
+      await mockAtlas(page, 100, 100)
+      await page.goto(path)
+      const start = page.locator('.grid-tile[data-index="0"] .iris-file')
+      await start.click()
+      const color = await start
+        .locator('.iris-file-name')
+        .evaluate((el) => getComputedStyle(el).backgroundColor)
+      const rect = (await start.boundingBox())!
+      await page.mouse.move(rect.x + 20, rect.y + 20)
+      await page.mouse.down()
+      await page.mouse.move(rect.x + rect.width + 60, 600, { steps: 5 })
+      await expect(page.locator('.selection-box')).toBeVisible()
+      await page.evaluate(() => scrollTo(0, 1400))
+      await expect(start).toHaveCount(0)
+      const label = page
+        .locator('.iris-file[aria-pressed=true] .iris-file-name')
+        .first()
+      await expect(label).toHaveCSS('background-color', color, {
+        timeout: 2000,
+      })
+      await page.mouse.up()
+      await expect(label).toHaveCSS('background-color', color)
+      await page
+        .locator('.selection-bar')
+        .getByRole('button', { name: 'actions' })
+        .focus()
+      await expect(label).not.toHaveCSS('background-color', color)
+    }
+  )
   test('grid selection, shortcuts and marquee on ' + path, async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 870 })
     await mockAtlas(page, 32, 32)
@@ -779,6 +812,7 @@ test('drag from the gutter auto-scrolls into unmounted rows and keeps the origin
   await expect
     .poll(() => page.evaluate(() => window.scrollY))
     .toBeGreaterThan(820)
+  await expect(page.locator('.iris-files:focus-within')).toHaveCount(1)
   await page.mouse.up()
   await expect(page.locator('.selection-box')).toHaveCount(0)
   await page.evaluate(() => scrollTo(0, 0))

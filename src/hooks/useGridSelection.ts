@@ -25,10 +25,9 @@ function boxBetween(start: Point, end: Point): Box {
 }
 
 // A virtual row can unmount mid-drag. Derive all hit cells from one mounted tile.
-function gridGeometry(root: HTMLElement) {
-  const list = root.querySelector<HTMLElement>('.iris-files')
-  const tile = list?.querySelector<HTMLElement>('.grid-tile')
-  if (!list || !tile) return
+function gridGeometry(list: HTMLElement) {
+  const tile = list.querySelector<HTMLElement>('.grid-tile')
+  if (!tile) return
   const style = getComputedStyle(list)
   const columns = style.gridTemplateColumns.split(' ').length
   const { width, height, left, top } = tile.getBoundingClientRect()
@@ -128,7 +127,9 @@ export function useGridSelection(total: number) {
       if (!file && !additive && !event.shiftKey) clear()
       if (event.pointerType === 'touch') return
       const start = { x: event.pageX, y: event.pageY }
-      const hitTest = gridGeometry(node)
+      const list = node.querySelector<HTMLElement>('.iris-files')
+      if (!list) return
+      const hitTest = gridGeometry(list)
       if (!hitTest) return
       let dragging = false
       let frame = 0
@@ -158,15 +159,17 @@ export function useGridSelection(total: number) {
       function schedule() {
         if (dragging && !frame) frame = requestAnimationFrame(tick)
       }
-      function move(e: PointerEvent) {
+      const move = (e: PointerEvent) => {
         if (e.pointerId !== event.pointerId) return
         x = e.clientX
         y = e.clientY
         if (!dragging) {
           if (Math.hypot(e.pageX - start.x, e.pageY - start.y) < 5) return
           dragging = true
+          // Keep the selection active when the starting tile scrolls out and unmounts.
+          list.focus({ preventScroll: true })
           // Capture on the wrapper so releasing over a button cannot click it.
-          node!.setPointerCapture(e.pointerId)
+          node.setPointerCapture(e.pointerId)
         }
         schedule()
       }
