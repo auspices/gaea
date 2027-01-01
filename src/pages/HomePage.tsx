@@ -1,5 +1,5 @@
+import { Button, Joined, LoadingCell } from '@auspices/iris'
 import { useQuery } from '@apollo/client'
-import { Button, Grid, Loading, Stack } from '@auspices/eos'
 import { gql } from 'graphql-tag'
 import { usePagination } from '../hooks'
 import { HomePageQuery, HomePageQueryVariables } from '../generated/graphql'
@@ -13,7 +13,7 @@ import { useState } from 'react'
 import { useDebounce } from 'use-debounce'
 import {
   COLLECTION_CONTENT_CONTENT_FRAGMENT,
-  CollectionContent,
+  ContentGrid,
 } from '../components/CollectionContent'
 
 export const HomePage = () => {
@@ -34,7 +34,7 @@ export const HomePage = () => {
   }
 
   if (loading || !data) {
-    return <Loading />
+    return <LoadingCell />
   }
 
   const {
@@ -43,29 +43,25 @@ export const HomePage = () => {
 
   return (
     <>
-      <Stack spacing={5}>
-        <Stack direction="horizontal">
+      <div className="home">
+        <Joined>
           <Button>{username}</Button>
 
           <CreateCollection onChange={setQuery} />
-        </Stack>
+        </Joined>
 
         {debouncedQuery && (
           <FilteredCollectionStubList query={debouncedQuery} />
         )}
 
-        <Grid>
+        <div className="content-grid">
           {collections.map((collection) => (
             <CollectionStub key={collection.id} collection={collection} />
           ))}
-        </Grid>
+        </div>
 
-        <Grid>
-          {contents.map((content) => (
-            <CollectionContent key={content.id} content={content} />
-          ))}
-        </Grid>
-      </Stack>
+        <ContentGrid contents={contents} />
+      </div>
     </>
   )
 }

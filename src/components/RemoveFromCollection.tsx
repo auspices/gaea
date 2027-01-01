@@ -1,8 +1,7 @@
-import { useToast } from '@auspices/iris'
-import React, { useCallback, useState } from 'react'
+import { MenuItem, useToast } from '@auspices/iris'
+import React, { useState } from 'react'
 import { useMutation } from '@apollo/client'
 import { gql } from 'graphql-tag'
-import { PaneOption, PaneOptionProps } from '@auspices/eos'
 import { errorMessage } from '../util/errors'
 import { useRefetch } from '../hooks'
 import {
@@ -20,81 +19,43 @@ export const REMOVE_FROM_COLLECTION_MUTATION = gql`
   }
 `
 
-enum Mode {
-  Resting,
-  Confirm,
-  Deleting,
-  Error,
-}
-
-type RemoveFromCollectionProps = PaneOptionProps & {
+type RemoveFromCollectionProps = {
   children: React.ReactNode
   contentId: number
-  collectionId: number
 }
 
-export const RemoveFromCollection = React.forwardRef(
-  (
-    {
-      children,
-      contentId,
-      collectionId: _collectionId,
-      ...rest
-    }: RemoveFromCollectionProps,
-    forwardedRef: React.Ref<HTMLButtonElement>
-  ) => {
-    const [mode, setMode] = useState(Mode.Resting)
+export function RemoveFromCollection({
+  contentId,
+  children,
+}: RemoveFromCollectionProps) {
+  const [confirm, setConfirm] = useState(false)
+  const { refetch } = useRefetch()
+  const { toast } = useToast()
 
-    const { refetch } = useRefetch()
-    const { toast } = useToast()
+  const [removeFromCollection] = useMutation<
+    RemoveFromCollectionMutation,
+    RemoveFromCollectionMutationVariables
+  >(REMOVE_FROM_COLLECTION_MUTATION)
 
-    const [removeFromCollection] = useMutation<
-      RemoveFromCollectionMutation,
-      RemoveFromCollectionMutationVariables
-    >(REMOVE_FROM_COLLECTION_MUTATION)
-
-    const handleClick = useCallback(
-      async (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-        event.preventDefault()
-
-        if (mode === Mode.Resting) {
-          setMode(Mode.Confirm)
-          return
-        }
-
-        setMode(Mode.Deleting)
-
-        try {
-          await removeFromCollection({
-            variables: { contentId: `${contentId}` },
-          })
-          toast({ title: 'successfully removed' })
-        } catch (err) {
-          setMode(Mode.Error)
-          toast({ tone: 'error', title: errorMessage(err) })
-        }
-
-        refetch()
-      },
-      [contentId, mode, refetch, removeFromCollection, toast]
-    )
-
-    return (
-      <PaneOption
-        ref={forwardedRef}
-        onClick={handleClick}
-        disabled={mode === Mode.Deleting}
-        {...rest}
-      >
-        {
-          {
-            [Mode.Resting]: children,
-            [Mode.Confirm]: 'confirm',
-            [Mode.Deleting]: 'deleting',
-            [Mode.Error]: 'error',
-          }[mode]
-        }
-      </PaneOption>
-    )
+  async function handleSelect(event: Event) {
+    if (!confirm) {
+      event.preventDefault()
+      setConfirm(true)
+      return
+    }
+    try {
+      await removeFromCollection({
+        variables: { contentId: `${contentId}` },
+      })
+      toast({ title: 'successfully removed' })
+      await refetch()
+    } catch (err) {
+      toast({ tone: 'error', title: errorMessage(err) })
+    }
   }
-)
+  return (
+    <MenuItem onSelect={handleSelect}>
+      {confirm ? 'confirm' : children}
+    </MenuItem>
+  )
+}

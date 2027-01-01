@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FileGrid } from '@auspices/iris'
 import { gql } from 'graphql-tag'
-import { File } from '@auspices/eos'
 import {
   COLLECTION_CONTENT_ENTITY_FRAGMENT,
   CollectionContentEntity,
@@ -16,8 +15,6 @@ import {
   COLLECTION_CONTENT_CONTEXT_MENU_CONTENT_FRAGMENT,
   CollectionContentContextMenu,
 } from './CollectionContentContextMenu'
-
-export const MAX_WIDTH = 310
 
 export const COLLECTION_CONTENT_COLLECTION_FRAGMENT = gql`
   fragment CollectionContentCollectionFragment on Collection {
@@ -56,96 +53,46 @@ export const COLLECTION_CONTENT_CONTENT_FRAGMENT = gql`
   ${COLLECTION_CONTENT_CONTEXT_MENU_CONTENT_FRAGMENT}
 `
 
-enum Mode {
-  Resting,
-  Active,
-  Open,
-}
-
-type CollectionContentProps = {
-  collection?: CollectionContentCollectionFragment
-  content: CollectionContentContentFragment
-}
-
-export const CollectionContent: React.FC<CollectionContentProps> = ({
-  content,
+export function ContentGrid({
+  contents,
   collection,
-  ...rest
-}) => {
-  const [mode, setMode] = useState(Mode.Resting)
-
+}: {
+  contents: CollectionContentContentFragment[]
+  collection?: CollectionContentCollectionFragment
+}) {
   const hrefs = useHrefs()
   const navigate = useNavigate()
-
-  const href =
-    content.entity.__typename === 'Collection'
-      ? hrefs.collection(content.entity.slug)
-      : hrefs.content(content.id)
-
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-
-  const handleMouseEnter = useCallback(() => {
-    if (mode === Mode.Open) return
-    timer.current && clearTimeout(timer.current)
-    setMode(Mode.Active)
-  }, [mode])
-
-  const handleMouseLeave = useCallback(() => {
-    if (mode === Mode.Open) return
-    timer.current = setTimeout(() => setMode(Mode.Resting), 100)
-  }, [mode])
-
-  const handleClick = (
-    event: React.MouseEvent<HTMLButtonElement, MouseEvent>
-  ) => {
-    event.preventDefault()
-  }
-
-  const handleDoubleClick = () => {
-    navigate(href)
-  }
-
-  useEffect(() => {
-    return () => {
-      timer.current && clearTimeout(timer.current)
-    }
-  }, [])
-
-  const meta = useMemo(() => {
-    switch (content.entity.__typename) {
-      case 'Image':
-        return `${content.entity.width}×${content.entity.height}`
-      default:
-        return undefined
-    }
-  }, [content.entity])
-
   return (
-    <File
-      maxWidth={MAX_WIDTH}
-      position="relative"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      name={content.entity.label}
-      meta={meta}
-      onClick={handleClick}
-      onDoubleClick={handleDoubleClick}
-      // @ts-ignore
-      as="a"
-      href={href}
-      {...rest}
-    >
-      {collection && mode !== Mode.Resting && (
-        <CollectionContentContextMenu
-          position="absolute"
-          top={3}
-          right={3}
-          collection={collection}
-          content={content}
-        />
-      )}
-
-      <CollectionContentEntity entity={content.entity} />
-    </File>
+    <FileGrid
+      aria-label="Contents"
+      className="content-grid"
+      files={contents.map((content) => {
+        const { entity, id } = content
+        return {
+          id: String(id),
+          label: entity.label,
+          meta:
+            entity.__typename === 'Image'
+              ? [entity.width, entity.height].join('×')
+              : undefined,
+          children: <CollectionContentEntity entity={entity} />,
+          actions: collection && (
+            <CollectionContentContextMenu
+              content={content}
+              collection={collection}
+            />
+          ),
+        }
+      })}
+      onOpen={(id) => {
+        const item = contents.find((content) => String(content.id) === id)
+        if (item)
+          navigate(
+            item.entity.__typename === 'Collection'
+              ? hrefs.collection(item.entity.slug)
+              : hrefs.content(item.id)
+          )
+      }}
+    />
   )
 }

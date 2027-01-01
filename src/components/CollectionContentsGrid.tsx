@@ -1,14 +1,13 @@
+import { LoadingCell } from '@auspices/iris'
 import React from 'react'
 import { useQuery } from '@apollo/client'
 import { gql } from 'graphql-tag'
-import { Grid, GridProps, Loading, MultiSelect } from '@auspices/eos'
 import {
   COLLECTION_CONTENT_COLLECTION_FRAGMENT,
   COLLECTION_CONTENT_CONTENT_FRAGMENT,
-  CollectionContent,
+  ContentGrid,
 } from './CollectionContent'
 import {
-  CollectionContentsGridFragment,
   CollectionContentsGridQuery,
   CollectionContentsGridQueryVariables,
 } from '../generated/graphql'
@@ -27,31 +26,6 @@ export const COLLECTION_CONTENTS_GRID_FRAGMENT = gql`
   ${COLLECTION_CONTENT_COLLECTION_FRAGMENT}
 `
 
-export type CollectionContentsGridProps = GridProps & {
-  collection: CollectionContentsGridFragment
-}
-
-export const CollectionContentsGrid: React.FC<CollectionContentsGridProps> = ({
-  collection,
-  ...rest
-}) => {
-  return (
-    // FIXME: @auspices/eos
-    // @ts-ignore
-    <MultiSelect>
-      <Grid {...rest}>
-        {collection.contents.map((content) => (
-          <CollectionContent
-            key={content.id}
-            collection={collection}
-            content={content}
-          />
-        ))}
-      </Grid>
-    </MultiSelect>
-  )
-}
-
 export const COLLECTION_CONTENTS_GRID_QUERY = gql`
   query CollectionContentsGridQuery($id: ID!, $page: Int, $per: Int) {
     me {
@@ -65,7 +39,7 @@ export const COLLECTION_CONTENTS_GRID_QUERY = gql`
   ${COLLECTION_CONTENTS_GRID_FRAGMENT}
 `
 
-type CollectionContentsGridPaginationContainerProps = GridProps & {
+type CollectionContentsGridPaginationContainerProps = {
   id: string
   page: number
   per: number
@@ -73,7 +47,7 @@ type CollectionContentsGridPaginationContainerProps = GridProps & {
 
 export const CollectionContentsGridPaginationContainer: React.FC<
   CollectionContentsGridPaginationContainerProps
-> = ({ id, page, per, ...rest }) => {
+> = ({ id, page, per }) => {
   const { data, loading, error, refetch } = useQuery<
     CollectionContentsGridQuery,
     CollectionContentsGridQueryVariables
@@ -90,12 +64,12 @@ export const CollectionContentsGridPaginationContainer: React.FC<
   }
 
   if (loading || !data) {
-    return <Loading />
+    return <LoadingCell />
   }
 
   const {
     me: { collection },
   } = data
 
-  return <CollectionContentsGrid collection={collection} {...rest} />
+  return <ContentGrid collection={collection} contents={collection.contents} />
 }

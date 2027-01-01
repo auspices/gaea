@@ -2,7 +2,7 @@ import React from 'react'
 import { ApolloProvider } from '@apollo/client'
 import { BrowserRouter } from 'react-router-dom'
 import { ThemeProvider } from 'styled-components'
-import { Box, GlobalStyles, ThemerProvider, useThemer } from '@auspices/eos'
+import { ThemerProvider, useThemer } from '@auspices/eos'
 import {
   ContextualRefsProvider,
   PaginationProvider,
@@ -22,18 +22,9 @@ const App = () => {
     <ThemeProvider theme={theme}>
       <RefetchProvider>
         <Toaster>
-          <Box
-            display="flex"
-            flexDirection="column"
-            p={[0, 0, 2, 4]}
-            minHeight="100vh"
-          >
-            <GlobalStyles />
+          <Routes />
 
-            <Routes />
-
-            <Locus />
-          </Box>
+          <Locus />
         </Toaster>
       </RefetchProvider>
     </ThemeProvider>
@@ -42,7 +33,9 @@ const App = () => {
 
 const init = () => {
   return (
-    <BrowserRouter>
+    <BrowserRouter
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
       <ApolloProvider client={client}>
         <ContextualRefsProvider>
           <PaginationProvider>
