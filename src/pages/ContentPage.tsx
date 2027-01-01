@@ -18,6 +18,7 @@ import {
   CONTENT_SETTINGS_FRAGMENT,
   ContentSettings,
 } from '../components/ContentSettings'
+import { imageReady } from '../components/ContentEntity/components/ContentEntityImage'
 import { useSampleCollectionContent } from '../hooks/useSampleCollectionContent'
 import {
   ContentPageQuery,
@@ -133,6 +134,14 @@ export const ContentPage: React.FC = () => {
       content: { collection, entity },
     },
   } = data
+
+  // On first open, show the controls immediately. When switching items,
+  // commit the title, metadata and photo together.
+  const [displayedId, setDisplayedId] = React.useState(content.id)
+  if (displayedId !== content.id) {
+    if (entity.__typename === 'Image') React.use(imageReady(entity))
+    setDisplayedId(content.id)
+  }
 
   function neighbor(item: typeof content.next, direction: 'Previous' | 'Next') {
     const previous = direction === 'Previous'

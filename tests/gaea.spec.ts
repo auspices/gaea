@@ -283,6 +283,101 @@ test('slow navigation between collections, grids and items leaves the current vi
   await expect(grid).toBeVisible()
 })
 
+test('photo navigation waits for a drawable preview and reuses both image requests', async ({
+  page,
+}) => {
+  const url = (name: string) => 'https://images.example.org/' + name + '.svg'
+  await page.route('**/graphql', (route) => {
+    const id = Number(route.request().postDataJSON().variables.id)
+    const name = 'Photo ' + id
+    const entity = {
+      __typename: 'Image',
+      id: id + 20,
+      title: name,
+      name,
+      url: url(name),
+      width: 100,
+      height: 100,
+      placeholder: { urls: { src: url('preview' + id) } },
+      resized: {
+        width: 100,
+        height: 100,
+        urls: { _1x: url('full' + id), _2x: url('retina' + id) },
+      },
+    }
+    const content = {
+      __typename: 'Content',
+      id,
+      position: id - 10,
+      entity,
+      metadata: {},
+      previous: null,
+      next: { id: id + 1, __typename: 'Content' },
+      collection: {
+        id: 1,
+        slug: 'examples',
+        title: 'Examples',
+        __typename: 'Collection',
+      },
+    }
+    return route.fulfill({
+      json: {
+        data: {
+          me: {
+            id: 2,
+            username: 'demo',
+            slug: 'demo',
+            __typename: 'User',
+            content,
+          },
+        },
+      },
+    })
+  })
+  let preview!: () => void, full!: () => void
+  const waitPreview = new Promise<void>((resolve) => {
+    preview = resolve
+  })
+  const waitFull = new Promise<void>((resolve) => {
+    full = resolve
+  })
+  const requests: string[] = []
+  await page.route('https://images.example.org/**', async (route) => {
+    const src = route.request().url()
+    requests.push(src)
+    if (src === url('preview11')) await waitPreview
+    if (src === url('full11')) await waitFull
+    await route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100"/></svg>',
+    })
+  })
+  await page.goto('/x/10')
+  const first = page.getByAltText('Photo 10')
+  await expect(first).toHaveJSProperty('naturalWidth', 100)
+  const loading = page.waitForRequest(url('preview11'))
+  await page.getByLabel('Next', { exact: true }).click()
+  await loading
+  await expect(first).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Photo 10' })).toBeVisible()
+  preview()
+  await expect(page.getByRole('button', { name: 'Photo 11' })).toBeVisible()
+  await expect(page.locator('.detail .iris-preview')).toHaveJSProperty(
+    'naturalWidth',
+    100
+  )
+  full()
+  await expect(page.getByAltText('Photo 11')).toHaveJSProperty(
+    'naturalWidth',
+    100
+  )
+  await expect(page.locator('.detail .iris-preview')).toHaveCount(0)
+  expect(requests.filter((src) => src.endsWith('11.svg')).sort()).toEqual([
+    url('full11'),
+    url('preview11'),
+  ])
+})
+
 test('item header keeps shuffle and both arrows beside the title', async ({
   page,
 }) => {
