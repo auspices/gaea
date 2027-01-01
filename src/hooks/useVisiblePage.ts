@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
-function positiveInt(value: string | string[] | undefined, fallback: number) {
+function positiveInt(value: string | null, fallback: number) {
   const n = Number(value)
   return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : fallback
 }
@@ -19,8 +19,8 @@ export function gridPageSize() {
 export function useInitialIndex(total: number, defaultPer: number) {
   const { search, state } = useLocation()
   const params = new URLSearchParams(search)
-  const page = positiveInt(params.get('page') ?? undefined, 1)
-  const per = positiveInt(params.get('per') ?? undefined, defaultPer)
+  const page = positiveInt(params.get('page'), 1)
+  const per = positiveInt(params.get('per'), defaultPer)
   const index = Number(state?.index ?? params.get('index') ?? NaN)
   const start =
     Number.isSafeInteger(index) && index >= 0 ? index : (page - 1) * per

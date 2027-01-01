@@ -1,9 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 
-async function mockAtlas(page: Page) {
+async function mockAtlas(page: Page, total = 2, rowCount = 1) {
   const calls: { operationName: string; variables: Record<string, unknown> }[] =
     []
-  const items = ['First', 'Second'].map((label, index) => ({
+  const items = Array.from(
+    { length: total },
+    (_, index) => ['First', 'Second'][index] ?? 'Item ' + index
+  ).map((label, index) => ({
     __typename: 'Content',
     id: 10 + index,
     position: index,
@@ -29,7 +32,6 @@ async function mockAtlas(page: Page) {
     counts: { contents: items.length },
     within: [],
     updatedAt: 'today',
-    contents: items,
   }
   const user = {
     __typename: 'User',
@@ -38,7 +40,7 @@ async function mockAtlas(page: Page) {
     username: 'demo',
     email: 'demo@example.org',
     createdAt: 'yesterday',
-    counts: { collections: 1 },
+    counts: { collections: rowCount, contents: total },
     collections: [collection],
   }
   await page.route('**/graphql', (route) => {
@@ -51,17 +53,42 @@ async function mockAtlas(page: Page) {
       next: items[index + 1] ?? null,
       previous: items[index - 1] ?? null,
     }
+    const { page: current = 1, per = 24 } = request.variables
+    const offset = (current - 1) * per
+    const contents = items.slice(offset, offset + per)
+    const collections =
+      rowCount === 1
+        ? [collection]
+        : Array.from({ length: Math.min(per, rowCount - offset) }, (_, i) => ({
+            ...collection,
+            id: i + offset + 1,
+            title: 'Collection ' + (i + offset),
+            slug: 'collection-' + (i + offset),
+          }))
     const me = {
       ...user,
-      collection,
+      collection: { ...collection, contents },
+      collections,
+      contents,
       content,
       presignedUploadUrls: ['/upload?signature=test'],
+    }
+    if (request.operationName === 'RemoveFromCollectionMutation') {
+      items.splice(
+        items.findIndex(
+          (item) => String(item.id) === request.variables.contentId
+        ),
+        1
+      )
+      collection.counts.contents = items.length
     }
     const data = {
       me,
       filtered:
         request.variables.query === 'missing' ? { ...me, collections: [] } : me,
-      removeFromCollection: { collection },
+      removeFromCollection: {
+        collection: { id: collection.id, __typename: collection.__typename },
+      },
       updateCollection: { collection },
       addToCollection: { collection, content: items[0] },
       updateEntity: {
@@ -93,6 +120,7 @@ test('mobile grid and removal confirmation', async ({ page }) => {
   await page.getByText('confirm', { exact: true }).click()
   await expect.poll(() => calls('CollectionContentsGridQuery')).toHaveLength(2)
   expect(calls('RemoveFromCollectionMutation')).toEqual([{ contentId: '10' }])
+  await expect(page.locator('.iris-file-name')).toHaveText(['Second'])
 })
 
 test('leaving an edited item saves the correct text and resets the editor', async ({
@@ -191,4 +219,104 @@ test('saved theme follows the account setting across reloads', async ({
     'background-color',
     'rgb(255, 255, 255)'
   )
+})
+
+test('a deep jump skips intermediate pages and retains the anchor on resize and Back', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 770 })
+  const calls = await mockAtlas(page, 10000)
+  const pages = () =>
+    calls('CollectionContentsGridQuery').map((call) => call.page)
+  await page.goto('/xs/examples')
+  const names = page.locator('.iris-file-name')
+  await expect(names.first()).toHaveText('First')
+  const tiles = page.locator('.iris-file')
+  await tiles.first().press('ArrowRight')
+  await expect(tiles.nth(1)).toBeFocused()
+  await tiles.nth(1).press('Space')
+  await expect(tiles.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  expect(pages()).toEqual([1])
+  await page.evaluate(() =>
+    scrollTo(0, document.documentElement.scrollHeight * 0.75)
+  )
+  await expect(names.first()).toHaveText('Item 7500')
+  expect(pages()).toEqual([1, 626])
+  expect(await page.locator('.grid-tile').count()).toBeLessThan(20)
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect(names.first()).toHaveText('First')
+  await expect(tiles.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await page.evaluate(() =>
+    scrollTo(0, document.documentElement.scrollHeight * 0.75)
+  )
+  await expect(names.first()).toHaveText('Item 7500')
+  expect(pages()).toEqual([1, 626])
+  await names.nth(4).dblclick()
+  await expect(page.getByLabel('Text', { exact: true })).toHaveValue(
+    'Item 7504'
+  )
+  await page.goBack()
+  await expect(names.first()).toHaveText('Item 7500')
+  await page.setViewportSize({ width: 390, height: 780 })
+  await expect(
+    page.getByText('Item 7500', { exact: true }).last()
+  ).toBeInViewport()
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(names.last()).toHaveText('Item 9999')
+})
+
+test('legacy collection URLs start at the right item without loading page one', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 770 })
+  const calls = await mockAtlas(page, 1000)
+  await page.goto('/xs/examples?page=41&per=12')
+  await expect(page.locator('.iris-file-name').first()).toHaveText('Item 480')
+  expect(calls('CollectionContentsGridQuery').map((call) => call.page)).toEqual(
+    [41]
+  )
+})
+
+test('the collection index loads only the visible rows and supports keyboard navigation', async ({
+  page,
+}) => {
+  const calls = await mockAtlas(page, 2, 1000)
+  await page.goto('/xs')
+  await expect(page.getByText('Collection 0', { exact: true })).toBeVisible()
+  const rows = () => calls('CollectionRowsQuery').map((call) => call.page)
+  expect(rows()).toEqual([1])
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(page.getByText('Collection 999', { exact: true })).toBeVisible()
+  expect(rows()).toEqual([1, 42])
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect(page.getByText('Collection 0', { exact: true })).toBeVisible()
+  const input = page.getByLabel('Find or create collection')
+  await input.press('ArrowDown')
+  await input.press('ArrowDown')
+  await input.press('Enter')
+  await expect(page).toHaveURL('/xs/collection-1')
+})
+
+test('removing a tile invalidates cached pages without refetching hidden ones', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 770 })
+  const calls = await mockAtlas(page, 120)
+  const names = page.locator('.iris-file-name')
+  await page.goto('/xs/examples')
+  await expect(names.first()).toHaveText('First')
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(names.last()).toHaveText('Item 119')
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect(names.first()).toHaveText('First')
+  await page.getByLabel('Item actions').first().click()
+  await page.getByText('remove text').click()
+  await page.getByText('confirm', { exact: true }).click()
+  await expect(names.first()).toHaveText('Second')
+  const pages = () =>
+    calls('CollectionContentsGridQuery').map((call) => call.page)
+  expect(pages()).toEqual([1, 10, 1])
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(names.last()).toHaveText('Item 119')
+  expect(pages()).toEqual([1, 10, 1, 10])
 })

@@ -57,10 +57,12 @@ export function CollectionContent({
   collection,
   content,
   selected,
+  focusRef,
   toggle,
 }: {
   collection?: CollectionContentCollectionFragment
   content: CollectionContentContentFragment
+  focusRef?: (node: HTMLButtonElement | null) => void
   selected: boolean
   toggle: () => void
 }) {
@@ -77,6 +79,7 @@ export function CollectionContent({
   return (
     <div className="iris-file-entry">
       <FileTile
+        ref={focusRef}
         label={entity.label}
         aria-pressed={selected}
         onClick={toggle}

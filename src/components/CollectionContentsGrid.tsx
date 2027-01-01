@@ -1,5 +1,6 @@
 import { Button, Skeleton } from '@auspices/iris'
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -117,17 +118,23 @@ export function CollectionContentsGrid({
     client.cache.evict({ id: owner, fieldName: 'contents' })
   }, [client, owner])
 
-  function toggle(id: number) {
+  const toggle = useCallback((id: number) => {
     setSelected((current) => {
       const next = new Set(current)
       if (next.has(id)) next.delete(id)
       else next.add(id)
       return next
     })
-  }
+  }, [])
 
   const grid = useRef<VirtuosoGridHandle>(null)
   const firstVisible = useRef(0)
+  const [focusIndex, setFocusIndex] = useState<number>()
+  const focusTile = useCallback((node: HTMLButtonElement | null) => {
+    if (!node) return
+    node.focus()
+    setFocusIndex(undefined)
+  }, [])
 
   // The same pixel offset can be thousands of items away after a column change.
   useEffect(() => {
@@ -170,6 +177,34 @@ export function CollectionContentsGrid({
       rangeChanged={({ startIndex }) => {
         firstVisible.current = startIndex
       }}
+      onKeyDown={(event) => {
+        const target = event.target
+        if (
+          !(target instanceof HTMLButtonElement) ||
+          !target.classList.contains('iris-file')
+        )
+          return
+        const files = target.closest<HTMLElement>('.iris-files')
+        const index = Number(
+          target.closest<HTMLElement>('.grid-tile')?.dataset.index
+        )
+        if (!files || !Number.isInteger(index)) return
+        const columns =
+          getComputedStyle(files).gridTemplateColumns.split(' ').length
+        const steps: Record<string, number> = {
+          ArrowLeft: -1,
+          ArrowRight: 1,
+          ArrowUp: -columns,
+          ArrowDown: columns,
+        }
+        if (!(event.key in steps)) return
+        event.preventDefault()
+        const next = index + steps[event.key]
+        if (next < 0 || next >= total) return
+        setFocusIndex(next)
+        if (!files.querySelector('[data-index="' + next + '"]'))
+          grid.current?.scrollToIndex({ index: next, align: 'center' })
+      }}
       components={components}
       listClassName="content-grid iris-files"
       itemClassName="grid-item"
@@ -178,6 +213,7 @@ export function CollectionContentsGrid({
           index={index}
           per={per}
           collectionId={collectionId}
+          focusRef={index === focusIndex ? focusTile : undefined}
           selected={selected}
           toggle={toggle}
         />
@@ -190,46 +226,47 @@ type TileProps = {
   index: number
   per: number
   collectionId?: string
+  focusRef?: (node: HTMLButtonElement | null) => void
   selected: Set<number>
   toggle: (id: number) => void
 }
-function GridTile({ index, per, collectionId, selected, toggle }: TileProps) {
+const GridTile = memo(function GridTile({
+  index,
+  per,
+  collectionId,
+  selected,
+  toggle,
+  focusRef,
+}: TileProps) {
   const { observe, offset, variables, fetchPolicy } = useVisiblePage(index, per)
   // Apollo coalesces queries for all mounted tiles on the same page.
-  const grid = useQuery<
-    CollectionContentsGridQuery,
-    CollectionContentsGridQueryVariables
-  >(COLLECTION_CONTENTS_GRID_QUERY, {
-    variables: { ...variables, id: collectionId ?? '' },
+  const { data, error, loading, refetch } = useQuery<
+    CollectionContentsGridQuery | HomeContentsQuery,
+    CollectionContentsGridQueryVariables | HomeContentsQueryVariables
+  >(collectionId ? COLLECTION_CONTENTS_GRID_QUERY : HOME_CONTENTS_QUERY, {
+    variables: collectionId ? { ...variables, id: collectionId } : variables,
     fetchPolicy,
-    skip: !collectionId,
   })
-  const home = useQuery<HomeContentsQuery, HomeContentsQueryVariables>(
-    HOME_CONTENTS_QUERY,
-    {
-      variables,
-      fetchPolicy,
-      skip: !!collectionId,
-    }
-  )
-  const collection = grid.data?.me.collection
-  const content = (collection?.contents ?? home.data?.me.contents)?.[offset]
-  const result = collectionId ? grid : home
+  const me = data?.me
+  const collection = me && 'collection' in me ? me.collection : undefined
+  const content =
+    me && ('collection' in me ? me.collection.contents : me.contents)[offset]
   return (
-    <div ref={observe} className="grid-tile">
+    <div ref={observe} data-index={index} className="grid-tile">
       {content ? (
         <CollectionContent
           key={content.id}
           collection={collection}
           content={content}
+          focusRef={focusRef}
           selected={selected.has(content.id)}
           toggle={() => toggle(content.id)}
         />
-      ) : result.error && !result.loading ? (
-        <Button onClick={() => result.refetch()}>try again</Button>
+      ) : error && !loading ? (
+        <Button onClick={() => refetch()}>try again</Button>
       ) : (
         <Skeleton className="tile-placeholder" />
       )}
     </div>
   )
-}
+})
