@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useGridSelection } from '../hooks/useGridSelection'
 import { GridActions } from './GridActions'
 import type { GridSource } from './gridBatch'
@@ -161,7 +162,12 @@ export function VirtualGrid({
           }
         />
       </div>
-      {box && <div className="selection-box" style={box} />}
+      {/* Blend against the whole page, outside the focused grid's stacking context. */}
+      {box &&
+        createPortal(
+          <div className="selection-box" style={box} />,
+          document.body
+        )}
       <GridActions
         source={source}
         total={total}

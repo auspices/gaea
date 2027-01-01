@@ -1,4 +1,4 @@
-import { Button, Skeleton } from '@auspices/iris'
+import { Button } from '@auspices/iris'
 import { memo } from 'react'
 import { useQuery } from '@apollo/client'
 import { VirtualGrid, type TileLocation } from './VirtualGrid'
@@ -8,6 +8,7 @@ import {
   COLLECTION_CONTENT_COLLECTION_FRAGMENT,
   COLLECTION_CONTENT_CONTENT_FRAGMENT,
   CollectionContent,
+  FileSkeleton,
 } from './CollectionContent'
 import {
   CollectionContentsGridQuery,
@@ -113,10 +114,7 @@ const GridTile = memo(function GridTile({
       ) : error && !loading ? (
         <Button onClick={() => refetch()}>try again</Button>
       ) : (
-        <Skeleton
-          data-selected={selected || undefined}
-          className="tile-placeholder"
-        />
+        <FileSkeleton selected={selected} />
       )}
     </div>
   )

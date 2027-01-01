@@ -36,6 +36,8 @@ body {
   font-family: var(--iris-font);
 }
 #root {
+  /* Give the difference-blended marquee a backdrop in the empty gutters. */
+  background: var(--iris-background);
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
@@ -289,9 +291,27 @@ body {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Match FileTile's inset and caption line without mounting a focusable button. */
 .tile-placeholder {
-  aspect-ratio: 1;
-  opacity: 0.45;
+  display: grid;
+  justify-items: center;
+  padding: 2px;
+  gap: 2px;
+  font-size: 0.75rem;
+}
+.tile-placeholder .iris-skeleton {
+  opacity: 0.5;
+}
+.tile-placeholder .tile-placeholder-label {
+  width: min(48%, 8rem);
+  height: 1.5em;
+  border-radius: 4px;
+}
+.tile-placeholder[data-selected] .iris-skeleton {
+  opacity: 1;
+}
+.tile-placeholder[data-selected] .tile-placeholder-label {
+  background: var(--iris-focus);
 }
 
 .grid-tile .iris-file-caption {
@@ -319,15 +339,13 @@ body {
 .selectable-grid img {
   -webkit-user-drag: none;
 }
-.tile-placeholder[data-selected] {
-  outline: 2px solid var(--iris-focus);
-}
 .selection-box {
   position: fixed;
   pointer-events: none;
   z-index: 3;
-  background: color-mix(in srgb, var(--iris-focus) 14%, transparent);
-  outline: 1px solid var(--iris-focus);
+  background: transparent;
+  outline: 2px solid white;
+  mix-blend-mode: difference;
 }
 .selection-bar {
   position: fixed;

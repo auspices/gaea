@@ -1,5 +1,5 @@
 import type { MouseEventHandler } from 'react'
-import { FileTile } from '@auspices/iris'
+import { FileTile, Skeleton } from '@auspices/iris'
 import { gql } from 'graphql-tag'
 import {
   COLLECTION_CONTENT_ENTITY_FRAGMENT,
@@ -50,6 +50,19 @@ export const COLLECTION_CONTENT_CONTENT_FRAGMENT = gql`
   ${COLLECTION_CONTENT_ENTITY_FRAGMENT}
   ${COLLECTION_CONTENT_CONTEXT_MENU_CONTENT_FRAGMENT}
 `
+
+export function FileSkeleton({ selected }: { selected: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="tile-placeholder"
+      data-selected={selected || undefined}
+    >
+      <Skeleton className="iris-file-preview" />
+      <Skeleton className="tile-placeholder-label" />
+    </div>
+  )
+}
 
 export function CollectionContent({
   collection,

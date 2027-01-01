@@ -1,7 +1,7 @@
-import { Button, Skeleton } from '@auspices/iris'
+import { Button } from '@auspices/iris'
 import { useQuery } from '@apollo/client'
 import { gql } from 'graphql-tag'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { memo, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { VirtuosoGridHandle } from 'react-virtuoso'
 import { VirtualGrid, type TileLocation } from './VirtualGrid'
@@ -11,7 +11,7 @@ import type {
 } from '../generated/graphql'
 import { HREFS, useContextualRef } from '../hooks'
 import { useInitialIndex, useVisiblePage } from '../hooks/useVisiblePage'
-import { CollectionContent } from './CollectionContent'
+import { CollectionContent, FileSkeleton } from './CollectionContent'
 import { COLLECTION_CONTENT_ENTITY_COLLECTION_FRAGMENT } from './CollectionContentEntity/components/CollectionContentEntityCollection'
 
 const COLLECTION_TILES_QUERY = gql`
@@ -101,7 +101,7 @@ export function VirtualCollections({
   )
 }
 
-function Channel({
+const Channel = memo(function Channel({
   index,
   per,
   focusRef,
@@ -134,11 +134,8 @@ function Channel({
       ) : error && !loading ? (
         <Button onClick={() => refetch()}>try again</Button>
       ) : (
-        <Skeleton
-          data-selected={selected || undefined}
-          className="tile-placeholder"
-        />
+        <FileSkeleton selected={selected} />
       )}
     </div>
   )
-}
+})

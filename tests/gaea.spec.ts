@@ -491,6 +491,42 @@ test('login can reveal and hide the entered password without submitting', async 
 })
 
 for (const path of ['/xs', '/xs/examples']) {
+  test(
+    'file skeleton reserves the preview and label on ' + path,
+    async ({ page }) => {
+      await mockAtlas(page, 8, 8)
+      let release!: () => void
+      const hold = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      await page.route('**/graphql', async (route) => {
+        const name = route.request().postDataJSON().operationName
+        if (
+          ['CollectionTilesQuery', 'CollectionContentsGridQuery'].includes(name)
+        )
+          await hold
+        await route.fallback()
+      })
+      await page.goto(path)
+      const skeleton = page.locator('.tile-placeholder').first()
+      const preview = skeleton.locator('.iris-file-preview')
+      await expect(preview).toHaveCSS('border-radius', '4px')
+      const rect = await preview.boundingBox()
+      const caption = await skeleton
+        .locator('.tile-placeholder-label')
+        .boundingBox()
+      expect(caption!.width).toBeLessThan(rect!.width)
+      release()
+      const file = page.locator('.iris-file').first()
+      await expect(file).toBeVisible()
+      expect(await file.locator('.iris-file-preview').boundingBox()).toEqual(
+        rect
+      )
+      expect(
+        (await file.locator('.iris-file-caption').boundingBox())!.y
+      ).toBeCloseTo(caption!.y, 0)
+    }
+  )
   test('grid selection, shortcuts and marquee on ' + path, async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 870 })
     await mockAtlas(page, 32, 32)
@@ -521,7 +557,11 @@ for (const path of ['/xs', '/xs/examples']) {
     await page.mouse.move(a.x + 10, a.y + 10)
     await page.mouse.down()
     await page.mouse.move(b.x + 20, b.y + 20, { steps: 6 })
-    await expect(page.locator('.selection-box')).toBeVisible()
+    const box = page.locator('.selection-box')
+    await expect(box).toBeVisible()
+    await expect(box).toHaveCSS('mix-blend-mode', 'difference')
+    await expect(box).toHaveCSS('outline', 'rgb(255, 255, 255) solid 2px')
+    await expect(box).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await page.mouse.up()
     expect(await selected()).toEqual([0, 1, 4, 5])
     await expect(page.getByText('4 selected')).toBeVisible()
