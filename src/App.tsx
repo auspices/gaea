@@ -1,10 +1,6 @@
 import { ApolloProvider } from '@apollo/client'
 import { BrowserRouter } from 'react-router-dom'
-import {
-  ContextualRefsProvider,
-  PaginationProvider,
-  RefetchProvider,
-} from './hooks'
+import { ContextualRefsProvider, RefetchProvider } from './hooks'
 import { initClient } from './apollo/initClient'
 import { Routes } from './Routes'
 import { Toaster } from '@auspices/iris'
@@ -19,16 +15,14 @@ export default function App() {
     >
       <ApolloProvider client={client}>
         <ContextualRefsProvider>
-          <PaginationProvider>
-            <LocusProvider>
-              <RefetchProvider>
-                <Toaster>
-                  <Routes />
-                  <Locus />
-                </Toaster>
-              </RefetchProvider>
-            </LocusProvider>
-          </PaginationProvider>
+          <LocusProvider>
+            <RefetchProvider>
+              <Toaster>
+                <Routes />
+                <Locus />
+              </Toaster>
+            </RefetchProvider>
+          </LocusProvider>
         </ContextualRefsProvider>
       </ApolloProvider>
     </BrowserRouter>

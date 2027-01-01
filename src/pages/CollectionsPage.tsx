@@ -5,22 +5,15 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ActionMenu } from '../components/ActionMenu'
 import { useApolloClient, useQuery } from '@apollo/client'
 import { useDebounce } from 'use-debounce'
-import { useHrefs, usePagination } from '../hooks'
-import { Pagination } from '../components/Pagination'
-import { BottomNav } from '../components/BottomNav'
+import { useHrefs } from '../hooks'
+
 import { CreateCollection } from '../components/CreateCollection'
-import {
-  COLLECTION_STUB_LIST_FRAGMENT,
-  CollectionStubList,
-} from '../components/CollectionStubList'
+import { VirtualCollections } from '../components/VirtualCollections'
 import { FilteredCollectionStubList } from '../components/FilteredCollectionStubList'
-import {
-  CollectionsPageQuery,
-  CollectionsPageQueryVariables,
-} from '../generated/graphql'
+import { CollectionsPageQuery } from '../generated/graphql'
 
 export const COLLECTIONS_PAGE_QUERY = gql`
-  query CollectionsPageQuery($page: Int, $per: Int) {
+  query CollectionsPageQuery {
     me {
       id
       slug
@@ -28,30 +21,21 @@ export const COLLECTIONS_PAGE_QUERY = gql`
       counts {
         collections
       }
-      collections(page: $page, per: $per) {
-        ...CollectionStubListFragment
-      }
     }
   }
-  ${COLLECTION_STUB_LIST_FRAGMENT}
 `
 
-export type CollectionsPageProps = {}
-
-export const CollectionsPage: React.FC<CollectionsPageProps> = () => {
-  const { page, per } = usePagination()
-
+export const CollectionsPage: React.FC = () => {
   const navigate = useNavigate()
 
   const hrefs = useHrefs()
 
-  const { data, loading, error } = useQuery<
-    CollectionsPageQuery,
-    CollectionsPageQueryVariables
-  >(COLLECTIONS_PAGE_QUERY, {
-    fetchPolicy: 'network-only',
-    variables: { page, per },
-  })
+  const { data, loading, error } = useQuery<CollectionsPageQuery>(
+    COLLECTIONS_PAGE_QUERY,
+    {
+      fetchPolicy: 'network-only',
+    }
+  )
 
   const [query, setQuery] = useState('')
   const [debouncedQuery] = useDebounce(query, 150)
@@ -74,7 +58,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = () => {
 
   const {
     me,
-    me: { username, collections },
+    me: { username },
   } = data
 
   return (
@@ -103,18 +87,9 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = () => {
         {debouncedQuery ? (
           <FilteredCollectionStubList query={debouncedQuery} />
         ) : (
-          [
-            <CollectionStubList key="a" collections={collections} />,
-
-            <BottomNav key="b">
-              <Pagination
-                href={hrefs.collections()}
-                page={page}
-                per={per}
-                total={me.counts.collections}
-              />
-            </BottomNav>,
-          ]
+          me.counts.collections > 0 && (
+            <VirtualCollections userId={me.id} total={me.counts.collections} />
+          )
         )}
       </Joined>
     </>

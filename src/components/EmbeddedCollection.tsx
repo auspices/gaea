@@ -1,8 +1,8 @@
 import { gql } from 'graphql-tag'
-import { FC } from 'react'
+import { FC, useState } from 'react'
 import { CollectionContentEntity } from './CollectionContentEntity'
 
-import { usePagination } from '../hooks/usePagination'
+import { gridPageSize } from '../hooks/useVisiblePage'
 import { useQuery } from '@apollo/client'
 import {
   EmbeddedCollectionQuery,
@@ -18,7 +18,7 @@ type EmbeddedCollectionProps = {
 }
 
 export const EmbeddedCollection: FC<EmbeddedCollectionProps> = ({ id }) => {
-  const { per } = usePagination()
+  const [per] = useState(gridPageSize)
 
   const { data, loading, error } = useQuery<
     EmbeddedCollectionQuery,

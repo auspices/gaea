@@ -1154,6 +1154,14 @@ export type UnpublishCollectionMutationVariables = Exact<{
 
 export type UnpublishCollectionMutation = { __typename?: 'Mutation', unpublishCollection?: { __typename?: 'UnpublishCollectionPayload', collection: { __typename?: 'Collection', id: number, key?: string | null } } | null };
 
+export type CollectionRowsQueryVariables = Exact<{
+  page: Scalars['Int'];
+  per: Scalars['Int'];
+}>;
+
+
+export type CollectionRowsQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } }> } };
+
 export type AddEntityToCollectionMutationVariables = Exact<{
   id: Scalars['ID'];
   entityId: Scalars['ID'];
@@ -1229,13 +1237,10 @@ export type CollectionSettingsPageQueryVariables = Exact<{
 
 export type CollectionSettingsPageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, collection: { __typename?: 'Collection', id: number, key?: string | null, slug: string, title: string } } };
 
-export type CollectionsPageQueryVariables = Exact<{
-  page?: InputMaybe<Scalars['Int']>;
-  per?: InputMaybe<Scalars['Int']>;
-}>;
+export type CollectionsPageQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type CollectionsPageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, counts: { __typename?: 'UserCounts', collections: number }, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } }> } };
+export type CollectionsPageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, counts: { __typename?: 'UserCounts', collections: number } } };
 
 export type ContentPageQueryVariables = Exact<{
   id: Scalars['ID'];

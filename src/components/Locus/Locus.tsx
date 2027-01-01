@@ -12,7 +12,6 @@ import {
   useAddEntityToCollection,
   useCreateAndAddCollection,
   useMatchesPath,
-  usePagination,
 } from '../../hooks'
 import * as hrefs from '../../hooks/useHrefs'
 import { Kind, LocusOption } from './LocusOptions'
@@ -51,7 +50,6 @@ export const Locus: React.FC = () => {
   const { status, visibility, dispatch } = useLocus()
 
   const navigate = useNavigate()
-  const { page, per, nextPage, prevPage, encode } = usePagination()
 
   const { handleClose } = useLocusToggle()
 
@@ -67,34 +65,6 @@ export const Locus: React.FC = () => {
     useAddEntityToCollection()
 
   const defaultOptions: LocusOption[] = [
-    ...addCommand(
-      nextPage !== page && (!!matches.collection || !!matches.collections),
-      [
-        {
-          key: 'next',
-          label: `go to next page`,
-          kind: Kind.ACTION,
-          onClick: (done) => {
-            navigate({ search: encode({ page: nextPage, per }) })
-            done()
-          },
-        },
-      ]
-    ),
-    ...addCommand(
-      prevPage !== page && (!!matches.collection || !!matches.collections),
-      [
-        {
-          key: 'previous',
-          label: `go to previous page`,
-          kind: Kind.ACTION,
-          onClick: (done) => {
-            navigate({ search: encode({ page: prevPage, per }) })
-            done()
-          },
-        },
-      ]
-    ),
     ...addCommand(!!matches.content, {
       key: 'back',
       label: 'go back',

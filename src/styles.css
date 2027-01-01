@@ -8,10 +8,6 @@
 .menu-trigger[data-state='open'] svg {
   transform: rotate(180deg);
 }
-.pagination > div > * {
-  flex: 1;
-}
-
 :root {
   --inset: 0rem;
   --external: light-dark(#0000d9, #1c8bf2);
@@ -293,4 +289,20 @@ body {
   .grid-tile .iris-file-caption {
     max-width: 100%;
   }
+}
+
+.virtual-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.virtual-row > .iris-cell {
+  border-top: 0;
+  min-width: 0;
+  box-sizing: border-box;
+  height: calc(1.33 * var(--iris-size) + 2 * var(--iris-py) + 1px);
+}
+.row-placeholder {
+  display: block;
+  width: 9rem;
+  height: 1em;
 }
