@@ -7,7 +7,9 @@ import {
 } from '../../CollectionPreview'
 export const COLLECTION_CONTENT_ENTITY_COLLECTION_FRAGMENT = gql`
   fragment CollectionContentEntityCollectionFragment on Collection {
+    __typename
     id
+    label: toString(length: 35, from: CENTER)
     ...CollectionPreviewFragment
     slug
     title

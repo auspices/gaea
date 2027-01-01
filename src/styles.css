@@ -303,43 +303,7 @@ body {
   }
 }
 
-.grid-item.square {
-  padding-bottom: 0;
-}
-.channel {
-  color: var(--iris-primary);
-  text-decoration: none;
-  font-size: var(--iris-size);
-  line-height: 1.33;
-}
-.channel-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  flex-shrink: 0;
-}
-.channel:is(:hover, :focus-visible, [data-highlighted]) {
-  background: var(--iris-hint);
-}
-.channel:focus-visible,
-.channel[data-highlighted] {
+.grid-tile[data-highlighted] .iris-file-preview {
   outline: 2px solid var(--iris-focus);
   outline-offset: -2px;
-}
-.channel .miniatures {
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  flex: 1;
-  min-height: 0;
-  mask-image: none;
-}
-.channel .miniatures > span {
-  aspect-ratio: auto;
-  min-height: 0;
-}
-.channel .iris-image,
-.channel .iris-image img {
-  height: 100%;
-  object-fit: cover;
 }

@@ -26,6 +26,8 @@ async function mockAtlas(page: Page, total = 2, rowCount = 1) {
     __typename: 'Collection',
     id: 1,
     title: 'Examples',
+    name: 'Examples',
+    label: 'Examples',
     slug: 'examples',
     key: null,
     metadata: { year: 2022, note: 'old' },
@@ -64,6 +66,8 @@ async function mockAtlas(page: Page, total = 2, rowCount = 1) {
             ...collection,
             id: i + offset + 1,
             title: 'Collection ' + (i + offset),
+            name: 'Collection ' + (i + offset),
+            label: 'Collection ' + (i + offset),
             slug: 'collection-' + (i + offset),
           }))
     const me = {
@@ -205,7 +209,7 @@ test('failed uploads can be retried and only successful PUTs add files', async (
 test('command palette search navigates to a collection', async ({ page }) => {
   await mockAtlas(page)
   await page.goto('/xs')
-  await expect(page.getByText('Examples')).toBeVisible()
+  await expect(page.locator('.iris-file-name')).toHaveText('Examples')
   await page.keyboard.press('Meta+k')
   await page.getByPlaceholder('type a command, search...').fill('exam')
   const result = page.getByRole('dialog').getByText('Examples')
@@ -304,17 +308,38 @@ test('the collection grid loads only visible pages and supports keyboard navigat
   await page.setViewportSize({ width: 1100, height: 770 })
   const calls = await mockAtlas(page, 4, 1008)
   await page.goto('/xs')
-  await expect(page.getByText('Collection 0', { exact: true })).toBeVisible()
   await expect(
-    page.locator('.channel').first().locator('.miniatures > span')
+    page
+      .locator('.iris-file-caption')
+      .getByText('Collection 0', { exact: true })
+  ).toBeVisible()
+  await expect(
+    page
+      .locator('.iris-file')
+      .first()
+      .locator('.collection-preview .miniatures > span')
   ).toHaveCount(4)
   const pages = () => calls('CollectionTilesQuery').map((call) => call.page)
   expect(pages()).toEqual([1])
+  const first = page.locator('.iris-file').first()
+  await first.click()
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
-  await expect(page.getByText('Collection 1007', { exact: true })).toBeVisible()
+  await expect(
+    page
+      .locator('.iris-file-caption')
+      .getByText('Collection 1007', { exact: true })
+  ).toBeVisible()
   expect(pages()).toEqual([1, 84])
   await page.evaluate(() => scrollTo(0, 0))
-  await expect(page.getByText('Collection 0', { exact: true })).toBeVisible()
+  await expect(
+    page
+      .locator('.iris-file-caption')
+      .getByText('Collection 0', { exact: true })
+  ).toBeVisible()
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await first.press('Space')
+  await expect(first).toHaveAttribute('aria-pressed', 'false')
   const input = page.getByLabel('Find or create collection')
   await input.press('ArrowDown')
   await input.press('ArrowDown')
@@ -378,7 +403,7 @@ test('publishing, rotating the key and unpublishing update the visible endpoint'
   expect(calls('UnpublishCollectionMutation')).toEqual([{ id: '1' }])
 })
 
-test('mobile collection tiles open with one tap and keep the main index on Back', async ({
+test('mobile collection tiles select on click, open on double-click and restore on Back', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 760 })
@@ -392,8 +417,15 @@ test('mobile collection tiles open with one tap and keep the main index on Back'
     )
   ).toBe(2)
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
-  const tile = page.getByText('Collection 95', { exact: true })
+  const tile = grid
+    .locator('.iris-file')
+    .filter({
+      has: page.locator('.iris-file-name', { hasText: 'Collection 95' }),
+    })
   await tile.click()
+  await expect(tile).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL('/xs')
+  await tile.dblclick()
   await expect(page).toHaveURL('/xs/collection-95')
   await page.goBack()
   await expect(tile).toBeInViewport()

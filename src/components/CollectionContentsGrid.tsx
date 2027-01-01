@@ -1,5 +1,5 @@
 import { Button, Skeleton } from '@auspices/iris'
-import { memo, useCallback, useLayoutEffect, useState } from 'react'
+import { memo, useCallback, useLayoutEffect } from 'react'
 import { useApolloClient, useQuery } from '@apollo/client'
 import { VirtualGrid, type TileLocation } from './VirtualGrid'
 import { useVisiblePage } from '../hooks/useVisiblePage'
@@ -62,7 +62,6 @@ export function CollectionContentsGrid({
   total,
   owner,
 }: GridProps) {
-  const [selected, setSelected] = useState(new Set<number>())
   const client = useApolloClient()
   // Discard stale offsets after inserts, moves and removals, including pages
   // with no mounted tiles. Only visible queries should hit the network again.
@@ -85,32 +84,14 @@ export function CollectionContentsGrid({
     client.cache.evict({ id: owner, fieldName: 'contents' })
   }, [client, owner])
 
-  const toggle = useCallback((id: number) => {
-    setSelected((current) => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }, [])
-
   return (
     <VirtualGrid label="Contents" total={total}>
-      {(location) => (
-        <GridTile
-          {...location}
-          collectionId={collectionId}
-          selected={selected}
-          toggle={toggle}
-        />
-      )}
+      {(location) => <GridTile {...location} collectionId={collectionId} />}
     </VirtualGrid>
   )
 }
 type TileProps = TileLocation & {
   collectionId?: string
-  selected: Set<number>
-  toggle: (id: number) => void
 }
 const GridTile = memo(function GridTile({
   index,
@@ -139,7 +120,7 @@ const GridTile = memo(function GridTile({
         <CollectionContent
           key={content.id}
           collection={collection}
-          content={content}
+          item={content}
           focusRef={focusRef}
           selected={selected.has(content.id)}
           toggle={() => toggle(content.id)}

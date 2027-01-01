@@ -7,6 +7,7 @@ import {
 import { useHrefs } from '../hooks'
 import {
   CollectionContentCollectionFragment,
+  CollectionContentEntityCollectionFragment,
   CollectionContentContentFragment,
 } from '../generated/graphql'
 import { useNavigate } from 'react-router-dom'
@@ -39,10 +40,6 @@ export const COLLECTION_CONTENT_CONTENT_FRAGMENT = gql`
       ... on Link {
         label: toString(length: 35, from: CENTER)
       }
-      ... on Collection {
-        slug
-        label: toString(length: 35, from: CENTER)
-      }
       ... on Attachment {
         label: toString(length: 35, from: CENTER)
       }
@@ -55,25 +52,27 @@ export const COLLECTION_CONTENT_CONTENT_FRAGMENT = gql`
 
 export function CollectionContent({
   collection,
-  content,
+  item,
   selected,
   focusRef,
   toggle,
 }: {
   collection?: CollectionContentCollectionFragment
-  content: CollectionContentContentFragment
+  item:
+    | CollectionContentContentFragment
+    | CollectionContentEntityCollectionFragment
   focusRef?: (node: HTMLButtonElement | null) => void
   selected: boolean
   toggle: () => void
 }) {
   const navigate = useNavigate()
   const hrefs = useHrefs()
-  const { entity, id } = content
+  const entity = 'entity' in item ? item.entity : item
   function open() {
     navigate(
       entity.__typename === 'Collection'
         ? hrefs.collection(entity.slug)
-        : hrefs.content(id)
+        : hrefs.content(item.id)
     )
   }
   return (
@@ -98,10 +97,10 @@ export function CollectionContent({
       >
         <CollectionContentEntity entity={entity} />
       </FileTile>
-      {collection && (
+      {collection && 'entity' in item && (
         <div className="iris-file-actions">
           <CollectionContentContextMenu
-            content={content}
+            content={item}
             collection={collection}
           />
         </div>

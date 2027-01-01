@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import type { VirtuosoGridHandle } from 'react-virtuoso'
 import { VirtualGrid, type TileLocation } from './VirtualGrid'
 import type {
@@ -17,24 +17,19 @@ import type {
 } from '../generated/graphql'
 import { HREFS, useContextualRef } from '../hooks'
 import { useInitialIndex, useVisiblePage } from '../hooks/useVisiblePage'
-import { COLLECTION_STUB_FRAGMENT } from './CollectionStub'
-import {
-  CollectionPreview,
-  COLLECTION_PREVIEW_FRAGMENT,
-} from './CollectionPreview'
+import { CollectionContent } from './CollectionContent'
+import { COLLECTION_CONTENT_ENTITY_COLLECTION_FRAGMENT } from './CollectionContentEntity/components/CollectionContentEntityCollection'
 
 const COLLECTION_TILES_QUERY = gql`
   query CollectionTilesQuery($page: Int!, $per: Int!) {
     me {
       id
       collections(page: $page, per: $per) {
-        ...CollectionStubFragment
-        ...CollectionPreviewFragment
+        ...CollectionContentEntityCollectionFragment
       }
     }
   }
-  ${COLLECTION_STUB_FRAGMENT}
-  ${COLLECTION_PREVIEW_FRAGMENT}
+  ${COLLECTION_CONTENT_ENTITY_COLLECTION_FRAGMENT}
 `
 
 const LEGACY_PER = 24
@@ -46,6 +41,7 @@ export function VirtualCollections({
   userId: number
   total: number
 }) {
+  const navigate = useNavigate()
   const initial = useInitialIndex(total, LEGACY_PER)
   const [highlight, setHighlight] = useState<number>()
   const grid = useRef<VirtuosoGridHandle>(null)
@@ -66,12 +62,12 @@ export function VirtualCollections({
     )
       return
     if (event.key === 'Enter' && highlight !== undefined) {
-      const link = container.current?.querySelector<HTMLAnchorElement>(
-        'a[data-highlighted]'
-      )
-      if (link) {
+      const slug = container.current?.querySelector<HTMLElement>(
+        '.grid-tile[data-highlighted]'
+      )?.dataset.slug
+      if (slug) {
         event.preventDefault()
-        link.click()
+        navigate(HREFS.collection(slug))
       }
       return
     }
@@ -105,7 +101,6 @@ export function VirtualCollections({
         label="Collections"
         total={total}
         gridRef={grid}
-        square
         legacyPer={LEGACY_PER}
       >
         {(location) => (
@@ -120,6 +115,8 @@ function Channel({
   index,
   per,
   focusRef,
+  selected,
+  toggle,
   highlighted,
 }: TileLocation & { highlighted: boolean }) {
   const { observe, variables, offset, fetchPolicy } = useVisiblePage(index, per)
@@ -129,19 +126,21 @@ function Channel({
   >(COLLECTION_TILES_QUERY, { variables, fetchPolicy })
   const collection = data?.me.collections[offset]
   return (
-    <div className="grid-tile" ref={observe} data-index={index}>
+    <div
+      className="grid-tile"
+      ref={observe}
+      data-index={index}
+      data-slug={collection?.slug}
+      data-highlighted={highlighted || undefined}
+    >
       {collection ? (
-        <Link
-          ref={focusRef}
-          to={HREFS.collection(collection.slug)}
-          className="channel preview collection-preview"
-          data-highlighted={highlighted || undefined}
-          title={collection.updatedAt}
-        >
-          <span className="channel-title">{collection.title}</span>
-          <span className="count">{collection.counts.contents || '∅'}</span>
-          <CollectionPreview collection={collection} />
-        </Link>
+        <CollectionContent
+          key={collection.id}
+          item={collection}
+          focusRef={focusRef}
+          selected={selected.has(collection.id)}
+          toggle={() => toggle(collection.id)}
+        />
       ) : error && !loading ? (
         <Button onClick={() => refetch()}>try again</Button>
       ) : (

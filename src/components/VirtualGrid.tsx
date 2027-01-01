@@ -28,12 +28,13 @@ const MAX_SNAPSHOTS = 50
 export type TileLocation = {
   index: number
   per: number
+  selected: ReadonlySet<number>
+  toggle: (id: number) => void
   focusRef?: (node: HTMLElement | null) => void
 }
 type Props = {
   total: number
   label: string
-  square?: boolean
   legacyPer?: number
   gridRef?: RefObject<VirtuosoGridHandle | null>
   children: (location: TileLocation) => ReactNode
@@ -41,13 +42,22 @@ type Props = {
 export function VirtualGrid({
   total,
   label,
-  square,
   legacyPer,
   gridRef,
   children,
 }: Props) {
   const { key: entry } = useLocation()
   const [per] = useState(gridPageSize)
+  const [selected, setSelected] = useState(() => new Set<number>())
+  const toggle = useCallback((id: number) => {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
+
   const start = useInitialIndex(total, legacyPer ?? per)
   const [restore] = useState(() => gridSnapshots.get(entry) ?? null)
   const localGrid = useRef<VirtuosoGridHandle>(null)
@@ -103,10 +113,7 @@ export function VirtualGrid({
       }}
       onKeyDown={(event) => {
         const target = event.target
-        if (
-          !(target instanceof HTMLElement) ||
-          !target.matches('.iris-file,.channel')
-        )
+        if (!(target instanceof HTMLElement) || !target.matches('.iris-file'))
           return
         const files = target.closest<HTMLElement>('.iris-files')
         const index = Number(
@@ -132,11 +139,13 @@ export function VirtualGrid({
       context={label}
       components={components}
       listClassName="content-grid iris-files"
-      itemClassName={square ? 'grid-item square' : 'grid-item'}
+      itemClassName="grid-item"
       itemContent={(index) =>
         children({
           index,
           per,
+          selected,
+          toggle,
           focusRef: index === focusIndex ? focusTile : undefined,
         })
       }
