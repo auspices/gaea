@@ -181,6 +181,9 @@ body {
   color: var(--iris-tertiary);
   border-color: currentColor;
 }
+.iris-file[aria-pressed='true'] {
+  --preview-border: var(--iris-tertiary);
+}
 .preview {
   display: flex;
   flex-direction: column;
@@ -248,7 +251,7 @@ body {
 }
 
 .miniatures > :not([data-type='Image']) {
-  border: 1px solid var(--iris-hint);
+  border: 1px solid var(--preview-border, var(--iris-hint));
   padding: 0.25rem;
 }
 .miniatures > [data-type='Link'] {
@@ -289,7 +292,7 @@ body {
 }
 .text-preview,
 .collection-preview {
-  border-color: var(--iris-hint);
+  border-color: var(--preview-border, var(--iris-hint));
 }
 .external {
   color: var(--external);
