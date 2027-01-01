@@ -9,6 +9,7 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["node", "vite/client"]
   },
   "include": ["src", "vite.config.mts", "playwright.config.ts", "tests"]

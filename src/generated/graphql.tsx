@@ -1158,27 +1158,44 @@ export type LocusCollectionsQuery = { __typename?: 'Query', filtered: { __typena
 export type SelectedCollectionsQueryVariables = Exact<{
   page: Scalars['Int'];
   per: Scalars['Int'];
+  download: Scalars['Boolean'];
 }>;
 
 
-export type SelectedCollectionsQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, counts: { __typename?: 'UserCounts', collections: number }, collections: Array<{ __typename?: 'Collection', id: number, title: string, key?: string | null }> } };
+export type SelectedCollectionsQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, counts: { __typename?: 'UserCounts', collections: number }, collections: Array<{ __typename?: 'Collection', id: number, title: string, slug?: string, key?: string | null, counts?: { __typename?: 'CollectionCounts', contents: number } }> } };
+
+type DownloadEntity_Attachment_ = { __typename: 'Attachment', name: string, url: string };
+
+type DownloadEntity_Collection_ = { __typename: 'Collection', id: number, title: string, slug: string, counts: { __typename?: 'CollectionCounts', contents: number } };
+
+type DownloadEntity_Image_ = { __typename: 'Image', name: string, url: string };
+
+type DownloadEntity_Link_ = { __typename: 'Link', url: string };
+
+type DownloadEntity_Text_ = { __typename: 'Text', body: string };
+
+export type DownloadEntity = DownloadEntity_Attachment_ | DownloadEntity_Collection_ | DownloadEntity_Image_ | DownloadEntity_Link_ | DownloadEntity_Text_;
+
+export type SelectedContent = { __typename?: 'Content', id: number, entity?: { __typename: 'Attachment' } | { __typename: 'Collection', id: number } | { __typename: 'Image' } | { __typename: 'Link' } | { __typename: 'Text' }, file: { __typename: 'Attachment', name: string, url: string } | { __typename: 'Collection', id: number, title: string, slug: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename: 'Image', name: string, url: string } | { __typename: 'Link', url: string } | { __typename: 'Text', body: string } };
 
 export type SelectedContentsQueryVariables = Exact<{
   id: Scalars['ID'];
   page: Scalars['Int'];
   per: Scalars['Int'];
+  download: Scalars['Boolean'];
 }>;
 
 
-export type SelectedContentsQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collection: { __typename?: 'Collection', id: number, counts: { __typename?: 'CollectionCounts', contents: number }, contents: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment' } | { __typename: 'Collection', id: number } | { __typename: 'Image' } | { __typename: 'Link' } | { __typename: 'Text' } }> } } };
+export type SelectedContentsQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collection: { __typename?: 'Collection', id: number, counts: { __typename?: 'CollectionCounts', contents: number }, contents: Array<{ __typename?: 'Content', id: number, entity?: { __typename: 'Attachment' } | { __typename: 'Collection', id: number } | { __typename: 'Image' } | { __typename: 'Link' } | { __typename: 'Text' }, file: { __typename: 'Attachment', name: string, url: string } | { __typename: 'Collection', id: number, title: string, slug: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename: 'Image', name: string, url: string } | { __typename: 'Link', url: string } | { __typename: 'Text', body: string } }> } } };
 
 export type SelectedHomeQueryVariables = Exact<{
   page: Scalars['Int'];
   per: Scalars['Int'];
+  download: Scalars['Boolean'];
 }>;
 
 
-export type SelectedHomeQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, counts: { __typename?: 'UserCounts', contents: number }, contents: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment' } | { __typename: 'Collection', id: number } | { __typename: 'Image' } | { __typename: 'Link' } | { __typename: 'Text' } }> } };
+export type SelectedHomeQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, counts: { __typename?: 'UserCounts', contents: number }, contents: Array<{ __typename?: 'Content', id: number, entity?: { __typename: 'Attachment' } | { __typename: 'Collection', id: number } | { __typename: 'Image' } | { __typename: 'Link' } | { __typename: 'Text' }, file: { __typename: 'Attachment', name: string, url: string } | { __typename: 'Collection', id: number, title: string, slug: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename: 'Image', name: string, url: string } | { __typename: 'Link', url: string } | { __typename: 'Text', body: string } }> } };
 
 export type AddEntityToCollectionMutationVariables = Exact<{
   id: Scalars['ID'];

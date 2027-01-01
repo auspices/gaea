@@ -3,6 +3,7 @@ import { gql } from 'graphql-tag'
 import {
   EntityTypes,
   ReorderAction,
+  type DownloadEntity,
   type SelectedCollectionsQuery,
   type SelectedContentsQuery,
   type SelectedHomeQuery,
@@ -26,7 +27,7 @@ import { REMOVE_FROM_COLLECTION_MUTATION } from './RemoveFromCollection'
 import { REPOSITION_COLLECTION_CONTENT_MUTATION } from './RepositionCollectionContent'
 
 const COLLECTIONS = gql`
-  query SelectedCollectionsQuery($page: Int!, $per: Int!) {
+  query SelectedCollectionsQuery($page: Int!, $per: Int!, $download: Boolean!) {
     me {
       id
       counts {
@@ -35,13 +36,62 @@ const COLLECTIONS = gql`
       collections(page: $page, per: $per) {
         id
         title
-        key
+        slug @include(if: $download)
+        key @skip(if: $download)
+        counts @include(if: $download) {
+          contents
+        }
       }
     }
   }
 `
-const CONTENTS = gql`
-  query SelectedContentsQuery($id: ID!, $page: Int!, $per: Int!) {
+const SELECTED_CONTENT = gql`
+  fragment DownloadEntity on Entity {
+    __typename
+    ... on Image {
+      name
+      url
+    }
+    ... on Attachment {
+      name
+      url
+    }
+    ... on Link {
+      url
+    }
+    ... on Text {
+      body
+    }
+    ... on Collection {
+      id
+      title
+      slug
+      counts {
+        contents
+      }
+    }
+  }
+  fragment SelectedContent on Content {
+    id
+    entity @skip(if: $download) {
+      __typename
+      ... on Collection {
+        id
+      }
+    }
+    file: entity @include(if: $download) {
+      ...DownloadEntity
+    }
+  }
+`
+export const SELECTED_CONTENTS = gql`
+  ${SELECTED_CONTENT}
+  query SelectedContentsQuery(
+    $id: ID!
+    $page: Int!
+    $per: Int!
+    $download: Boolean!
+  ) {
     me {
       id
       collection(id: $id) {
@@ -50,33 +100,22 @@ const CONTENTS = gql`
           contents
         }
         contents(page: $page, per: $per) {
-          id
-          entity {
-            __typename
-            ... on Collection {
-              id
-            }
-          }
+          ...SelectedContent
         }
       }
     }
   }
 `
 const HOME = gql`
-  query SelectedHomeQuery($page: Int!, $per: Int!) {
+  ${SELECTED_CONTENT}
+  query SelectedHomeQuery($page: Int!, $per: Int!, $download: Boolean!) {
     me {
       id
       counts {
         contents
       }
       contents(page: $page, per: $per, sortBy: CREATED_AT_DESC) {
-        id
-        entity {
-          __typename
-          ... on Collection {
-            id
-          }
-        }
+        ...SelectedContent
       }
     }
   }
@@ -103,6 +142,9 @@ type Target = {
   id: number
   key?: string | null
   title?: string
+  slug?: string
+  counts?: { contents: number }
+  file?: DownloadEntity
   entity?: { __typename?: string; id?: number }
 }
 type PageData =
@@ -135,18 +177,26 @@ export type Progress = {
   done: number
   total: number
 }
-type Run = {
+export type Batch = {
   client: Client
   selection: Selection
-  action: BatchAction
   signal: AbortSignal
   report: (progress: Progress) => void
 }
 
+type Run = Batch & { action: BatchAction }
+
 // Snapshot IDs before any mutations shift offsets. Compare previously viewed
 // tiles to fresh, lightweight pages without populating the preview cache.
-async function snapshot({ client, selection, report, signal, action }: Run) {
+export async function snapshot({
+  client,
+  selection,
+  report,
+  signal,
+  action,
+}: Batch & { action: BatchAction | 'download zip' }) {
   const { selected, source, total, per } = selection
+  const download = action === 'download zip'
   const pages = new Map<number, number[]>()
   for (const index of [...selected].sort((a, b) => a - b)) {
     const page = Math.floor(index / per) + 1
@@ -157,7 +207,7 @@ async function snapshot({ client, selection, report, signal, action }: Run) {
     source.kind === 'collections'
       ? COLLECTIONS
       : source.kind === 'contents'
-      ? CONTENTS
+      ? SELECTED_CONTENTS
       : HOME
   const targets: Target[] = []
   const ids = new Set<number>()
@@ -167,8 +217,8 @@ async function snapshot({ client, selection, report, signal, action }: Run) {
     if (signal.aborted) break
     const variables =
       source.kind === 'contents'
-        ? { page, per, id: source.slug }
-        : { page, per }
+        ? { page, per, id: source.slug, download }
+        : { page, per, download }
     const cached = client.cache.readQuery<PageData>({
       query,
       variables,
@@ -178,6 +228,7 @@ async function snapshot({ client, selection, report, signal, action }: Run) {
       query,
       variables,
       fetchPolicy: 'no-cache',
+      context: download ? { fetchOptions: { signal } } : undefined,
     })
     const fresh = unpack(data)
     if (fresh.owner !== source.owner || fresh.total !== total) throw stale

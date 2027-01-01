@@ -44,7 +44,7 @@ const descriptions = {
   'move to end':
     'Move these items to the end of the collection in their current order?',
 }
-type Command = keyof typeof descriptions | 'add to collection'
+type Command = keyof typeof descriptions | 'add to collection' | 'download zip'
 type Result = { title: string; errors: string[] }
 type Props = Selection & { clear: () => void; refresh: () => Promise<unknown> }
 
@@ -64,15 +64,27 @@ export function GridActions({ clear, refresh, ...selection }: Props) {
     setCommand(undefined)
     setResult(undefined)
   }
-  async function start(action: BatchAction) {
+  async function start(action: BatchAction | 'download zip') {
     if (controller.current) return
     const run = new AbortController()
     controller.current = run
     setStopping(false)
     setProgress({ phase: 'checking', done: 0, total: selected.size })
     try {
+      const batch = {
+        client,
+        selection,
+        report: setProgress,
+        signal: run.signal,
+      }
+      if (action === 'download zip') {
+        const { downloadSelection } = await import('./gridDownload')
+        await downloadSelection(batch)
+        setCommand(undefined)
+        return
+      }
       const { completed, skipped, failures, remaining, wrote } = await runBatch(
-        { client, selection, action, report: setProgress, signal: run.signal }
+        { ...batch, action }
       )
       const title = [
         completed + ' completed',
@@ -96,13 +108,19 @@ export function GridActions({ clear, refresh, ...selection }: Props) {
         setCommand(undefined)
       }
     } catch (error) {
-      setResult({ title: 'No changes made', errors: [errorMessage(error)] })
+      if (action === 'download zip' && run.signal.aborted) setCommand(undefined)
+      else
+        setResult({
+          title:
+            action === 'download zip' ? 'Download failed' : 'No changes made',
+          errors: [errorMessage(error)],
+        })
     } finally {
       controller.current = null
       setProgress(undefined)
     }
   }
-  const actions: Command[] = ['add to collection']
+  const actions: Command[] = ['add to collection', 'download zip']
   if (source.kind === 'collections') actions.push('publish', 'unpublish')
   if (source.kind === 'contents')
     actions.push('move to start', 'move to end', 'remove')
@@ -126,7 +144,13 @@ export function GridActions({ clear, refresh, ...selection }: Props) {
             </MenuTrigger>
             <MenuContent data-selection-controls="" side="top" align="center">
               {actions.map((action) => (
-                <MenuItem key={action} onSelect={() => setCommand(action)}>
+                <MenuItem
+                  key={action}
+                  onSelect={() => {
+                    setCommand(action)
+                    if (action === 'download zip') void start(action)
+                  }}
+                >
                   {action}
                 </MenuItem>
               ))}
@@ -175,7 +199,8 @@ export function GridActions({ clear, refresh, ...selection }: Props) {
               <Button onClick={close}>close</Button>
             </>
           ) : (
-            command && (
+            command &&
+            command !== 'download zip' && (
               <>
                 <DialogTitle>
                   {command} · {selected.size} selected
