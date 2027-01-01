@@ -135,6 +135,53 @@ async function mockAtlas(page: Page, total = 2, rowCount = 1) {
       .map((call) => call.variables)
 }
 
+test('login errors keep the action beside the message and preserve the return URL', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.route('**/graphql', (route) =>
+    route.fulfill({
+      json: {
+        errors: [
+          {
+            message: 'login to continue',
+            extensions: { code: 'UNAUTHORIZED' },
+          },
+        ],
+      },
+    })
+  )
+  await page.goto('/xs/examples?index=7')
+  const message = page.getByRole('alert')
+  const login = page.getByRole('link', { name: 'login' })
+  await expect(message).toHaveText('log in to continue')
+  await expect(login).toHaveAttribute(
+    'href',
+    '/login?redirectTo=%2Fxs%2Fexamples%3Findex%3D7'
+  )
+  expect((await login.boundingBox())!.y).toEqual(
+    (await message.boundingBox())!.y
+  )
+  await expect(page.locator('pre')).toHaveCount(0)
+  await login.click()
+  await expect(page.getByLabel('username')).toBeVisible()
+})
+
+test('long errors wrap without pushing the home action off a narrow screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.route('**/graphql', (route) =>
+    route.fulfill({ json: { errors: [{ message: 'x'.repeat(160) }] } })
+  )
+  await page.goto('/xs')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'go home' })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320
+  )
+})
+
 test('mobile grid and removal confirmation', async ({ page }) => {
   const calls = await mockAtlas(page)
   await page.setViewportSize({ width: 390, height: 800 })

@@ -55,7 +55,21 @@ body {
 .accent {
   color: var(--iris-accent);
 }
-.error-stack {
+.error-message {
+  color: var(--iris-danger);
+  overflow-wrap: anywhere;
+}
+.page-error .iris-button {
+  flex-shrink: 0;
+}
+.page-error details {
+  min-width: 0;
+}
+.page-error summary {
+  cursor: pointer;
+}
+.page-error pre {
+  margin-bottom: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
