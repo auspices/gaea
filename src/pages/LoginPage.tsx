@@ -1,9 +1,8 @@
-import { useToast } from '@auspices/iris'
+import { Button, Input, Joined, useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { Box, Button, Input, Stack } from '@auspices/eos'
 import { useHrefs } from '../hooks'
 import { errorMessage } from '../util/errors'
 import {
@@ -81,17 +80,14 @@ export const LoginPage: React.FC = () => {
     <>
       <title>login / auspices</title>
 
-      <Box
-        as="form"
-        width="100%"
-        // @ts-ignore
-        onSubmit={handleSubmit}
-      >
-        <Stack direction={['vertical', 'vertical', 'horizontal']}>
+      <form onSubmit={handleSubmit}>
+        <Joined direction="responsive">
           <Input
-            flex="1"
+            className="grow"
             name="username"
+            autoComplete="username"
             placeholder="username"
+            aria-label="username"
             onChange={handleChange}
             required
             autoFocus={AUTOFOCUS}
@@ -100,19 +96,25 @@ export const LoginPage: React.FC = () => {
           />
 
           <Input
-            flex="1"
+            className="grow"
             name="password"
             placeholder="password"
+            aria-label="password"
             type="password"
+            autoComplete="current-password"
             onChange={handleChange}
             required
           />
 
-          <Button type="submit" flex="1" disabled={mode === Mode.Loading}>
+          <Button
+            type="submit"
+            className="grow"
+            disabled={mode === Mode.Loading}
+          >
             login
           </Button>
-        </Stack>
-      </Box>
+        </Joined>
+      </form>
     </>
   )
 }

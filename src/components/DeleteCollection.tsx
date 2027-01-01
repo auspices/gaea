@@ -1,9 +1,15 @@
-import { useToast } from '@auspices/iris'
+import {
+  Button,
+  ButtonProps,
+  Cell,
+  Input,
+  Joined,
+  useToast,
+} from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useNavigate } from 'react-router-dom'
 import { useMutation } from '@apollo/client'
-import { Button, ButtonProps, Cell, Input, Stack } from '@auspices/eos'
 import { useHrefs } from '../hooks'
 import { errorMessage } from '../util/errors'
 import { DeleteCollectionMutation } from '../generated/graphql'
@@ -63,7 +69,10 @@ export const DeleteCollection: React.FC<DeleteCollectionProps> = ({
   )
 
   const handleConfirm = useCallback(() => setMode(Mode.Confirm), [])
-  const handleCancel = useCallback(() => setMode(Mode.Resting), [])
+  const handleCancel = useCallback(() => {
+    setInput('')
+    setMode(Mode.Resting)
+  }, [])
   const handleChange = useCallback(
     ({ target: { value } }: React.ChangeEvent<HTMLInputElement>) =>
       setInput(value),
@@ -73,42 +82,26 @@ export const DeleteCollection: React.FC<DeleteCollectionProps> = ({
   return (
     <>
       {mode !== Mode.Confirm && (
-        <Button
-          color="danger"
-          borderColor="danger"
-          zIndex={1}
-          onClick={handleConfirm}
-          {...rest}
-        >
+        <Button className="danger full" onClick={handleConfirm} {...rest}>
           delete collection
         </Button>
       )}
 
       {mode === Mode.Confirm && (
         <form onSubmit={handleDelete}>
-          <Stack>
-            <Cell
-              color="danger"
-              borderColor="danger"
-              alignItems="center"
-              zIndex={1}
-            >
-              are you sure?
-            </Cell>
+          <Joined direction="vertical">
+            <Cell className="danger">are you sure?</Cell>
 
             <Input
-              color="danger"
-              borderColor="danger"
+              className="danger"
               placeholder={`type “${confirmation.toLowerCase()}” to confirm`}
               onChange={handleChange}
               autoFocus={AUTOFOCUS}
             />
 
-            <Stack direction="horizontal">
+            <Joined>
               <Button
-                color="danger"
-                borderColor="danger"
-                flex="1"
+                className="danger grow"
                 type="reset"
                 onClick={handleCancel}
               >
@@ -116,16 +109,14 @@ export const DeleteCollection: React.FC<DeleteCollectionProps> = ({
               </Button>
 
               <Button
-                color="danger"
-                borderColor="danger"
-                flex="1"
+                className="danger grow"
                 disabled={input.toLowerCase() !== confirmation.toLowerCase()}
                 type="submit"
               >
                 confirm
               </Button>
-            </Stack>
-          </Stack>
+            </Joined>
+          </Joined>
         </form>
       )}
     </>

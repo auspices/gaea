@@ -1,7 +1,8 @@
+import { Joined, LoadingCell, MenuItem, MenuSeparator } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { Link, useNavigate } from 'react-router-dom'
-import { Divider, Dropdown, Loading, PaneOption, Stack } from '@auspices/eos'
+import { ActionMenu } from '../components/ActionMenu'
 import { useApolloClient, useQuery } from '@apollo/client'
 import { useDebounce } from 'use-debounce'
 import { useHrefs, usePagination } from '../hooks'
@@ -17,7 +18,6 @@ import {
   CollectionsPageQuery,
   CollectionsPageQueryVariables,
 } from '../generated/graphql'
-import { Z } from '../util/zIndexes'
 
 export const COLLECTIONS_PAGE_QUERY = gql`
   query CollectionsPageQuery($page: Int, $per: Int) {
@@ -59,7 +59,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = () => {
   const client = useApolloClient()
 
   const handleLogout = useCallback(() => {
-    client.resetStore()
+    void client.clearStore()
     localStorage.removeItem('jwt')
     navigate(hrefs.root())
   }, [client, navigate, hrefs])
@@ -69,7 +69,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = () => {
   }
 
   if (loading || !data) {
-    return <Loading />
+    return <LoadingCell />
   }
 
   const {
@@ -81,24 +81,24 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = () => {
     <>
       <title>{[username, 'auspices'].join(' / ')}</title>
 
-      <Stack>
-        <Stack direction="horizontal">
-          <Dropdown label={username} zIndex={Z.DROPDOWN}>
-            <PaneOption as={Link} to={hrefs.account()}>
-              settings
-            </PaneOption>
+      <Joined direction="vertical" className="grow">
+        <Joined>
+          <ActionMenu label={username} expand={false}>
+            <MenuItem asChild>
+              <Link to={hrefs.account()}>settings</Link>
+            </MenuItem>
 
-            <PaneOption as={Link} to={hrefs.capture()}>
-              capture
-            </PaneOption>
+            <MenuItem asChild>
+              <Link to={hrefs.capture()}>capture</Link>
+            </MenuItem>
 
-            <Divider />
+            <MenuSeparator />
 
-            <PaneOption onClick={handleLogout}>logout</PaneOption>
-          </Dropdown>
+            <MenuItem onSelect={handleLogout}>logout</MenuItem>
+          </ActionMenu>
 
           <CreateCollection onChange={setQuery} />
-        </Stack>
+        </Joined>
 
         {debouncedQuery ? (
           <FilteredCollectionStubList query={debouncedQuery} />
@@ -116,7 +116,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = () => {
             </BottomNav>,
           ]
         )}
-      </Stack>
+      </Joined>
     </>
   )
 }

@@ -1,5 +1,5 @@
+import { Joined, Cell } from '@auspices/iris'
 import React from 'react'
-import { Box, Cell, Stack } from '@auspices/eos'
 import { errorMessage, GraphQLError } from '../util/errors'
 import { useLocation } from 'react-router-dom'
 import { useHrefs } from '../hooks'
@@ -39,49 +39,37 @@ export const ErrorFallback: React.FC<ErrorFallbackProps> = ({
     <>
       <title>error / auspices</title>
 
-      <Stack>
+      <Joined direction="vertical">
         {error && (
-          <Cell as="h1" color="danger" borderColor="danger">
+          <Cell role="alert" className="danger">
             {errorMessage(error)}
           </Cell>
         )}
 
-        <Cell as="h2" color="danger" borderColor="danger">
+        <Cell>
           <span>
             could a version perhaps be false somewhat in the way a jigsaw puzzle
             can be wrongly put together, or a motor fail to run, a poster to
             attract attention, or a camouflage to conceal?{' '}
             {requireLogin ? (
-              <Box
-                as="a"
-                color="danger"
+              <a
+                className="danger"
                 href={hrefs.login(
                   [location.pathname, location.search].join('')
                 )}
               >
                 login
-              </Box>
+              </a>
             ) : (
-              <Box as="a" color="danger" href="/">
+              <a className="danger" href="/">
                 go home
-              </Box>
+              </a>
             )}
           </span>
         </Cell>
 
-        {isDevelopment && (
-          <Cell
-            as="pre"
-            fontFamily="mono"
-            fontSize={0}
-            color="white"
-            backgroundColor="danger"
-            borderColor="danger"
-          >
-            {stackTrace}
-          </Cell>
-        )}
-      </Stack>
+        {isDevelopment && <pre className="error-stack">{stackTrace}</pre>}
+      </Joined>
     </>
   )
 }

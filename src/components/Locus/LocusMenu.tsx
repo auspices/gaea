@@ -1,10 +1,10 @@
+import { Joined, JoinedProps, ClearableInput } from '@auspices/iris'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { ClearableInput, Stack, StackProps } from '@auspices/eos'
 import { useDebounce } from 'use-debounce'
 import { Kind, LocusOption, LocusOptions } from './LocusOptions'
 import Fuse from 'fuse.js'
 
-export type LocusMenuProps = StackProps & {
+export type LocusMenuProps = Omit<JoinedProps, 'onChange'> & {
   options: LocusOption[]
   onChange?(query: string): void
   onDebouncedChange?(debouncedQuery: string): void
@@ -55,11 +55,11 @@ export const LocusMenu: React.FC<LocusMenuProps> = ({
   }, [])
 
   return (
-    <Stack width={['75vw', '75vw', '50vw']} bg="background" {...rest}>
+    <Joined direction="vertical" {...rest}>
       <ClearableInput
         ref={ref}
         placeholder="type a command, search..."
-        onChange={setQuery}
+        onValueChange={setQuery}
       />
 
       {options.length > 0 && (
@@ -72,7 +72,7 @@ export const LocusMenu: React.FC<LocusMenuProps> = ({
           onEnter={onEnter}
         />
       )}
-    </Stack>
+    </Joined>
   )
 }
 

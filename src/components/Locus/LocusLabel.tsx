@@ -1,5 +1,4 @@
 import React from 'react'
-import { Box } from '@auspices/eos'
 
 type LocusLabelProps = {
   isMutation: boolean
@@ -11,11 +10,11 @@ export const LocusLabel: React.FC<LocusLabelProps> = ({
   isMutation,
 }) => {
   return isMutation ? (
-    <Box color="accent">
+    <span className="accent">
       {'<'}
       {children}
       {'>'}
-    </Box>
+    </span>
   ) : (
     <>{children}</>
   )

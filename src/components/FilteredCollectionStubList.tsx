@@ -1,7 +1,7 @@
+import { Cell, LoadingCell } from '@auspices/iris'
 import React from 'react'
 import { gql } from 'graphql-tag'
 import { useQuery } from '@apollo/client'
-import { Cell, Loading } from '@auspices/eos'
 import {
   COLLECTION_STUB_LIST_FRAGMENT,
   CollectionStubList,
@@ -46,7 +46,7 @@ export const FilteredCollectionStubList: React.FC<
   }
 
   if (loading || !data) {
-    return <Loading {...rest}>looking for “{query}”</Loading>
+    return <LoadingCell />
   }
 
   const {
@@ -55,7 +55,7 @@ export const FilteredCollectionStubList: React.FC<
 
   if (collections.length === 0) {
     return (
-      <Cell color="secondary" borderColor="secondary" {...rest}>
+      <Cell className="muted" {...rest}>
         nothing for “{query}”
       </Cell>
     )

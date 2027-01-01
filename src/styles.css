@@ -11,3 +11,98 @@
 .pagination > div > * {
   flex: 1;
 }
+
+:root {
+  --inset: 0rem;
+  color-scheme: light dark;
+}
+@media (min-width: 48em) {
+  :root {
+    --inset: 0.25rem;
+  }
+}
+@media (min-width: 62em) {
+  :root {
+    --inset: 0.75rem;
+  }
+}
+body {
+  margin: 0;
+  background: var(--iris-background);
+  color: var(--iris-primary);
+  font-family: var(--iris-font);
+}
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--inset);
+  box-sizing: border-box;
+}
+.danger {
+  color: var(--iris-danger);
+  border-color: currentColor;
+}
+.muted {
+  color: var(--iris-secondary);
+}
+.accent {
+  color: var(--iris-accent);
+}
+.error-stack {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bottom-nav {
+  position: sticky;
+  bottom: calc(var(--inset) + env(safe-area-inset-bottom));
+  margin-top: auto;
+  z-index: 2;
+  background: var(--iris-background);
+}
+.bottom-nav:empty {
+  display: none;
+}
+.collection-row {
+  justify-content: flex-start;
+  min-width: 0;
+}
+.collection-row .count,
+.updated {
+  color: var(--iris-tertiary);
+}
+.collection-row .updated {
+  margin-left: auto;
+  max-width: 25%;
+  opacity: 0;
+  font-size: 0.75rem;
+}
+.collection-row:is(:hover, :focus-visible, [data-highlighted]) .updated {
+  opacity: 1;
+}
+.collection-row[data-highlighted],
+.command[data-highlighted] {
+  color: var(--iris-secondary);
+  background: var(--iris-hint);
+}
+.command {
+  justify-content: flex-start;
+  text-align: left;
+}
+.locus {
+  width: min(44rem, 96vw);
+  max-height: 70dvh;
+  overflow: auto;
+}
+.grow > .iris-joined > .iris-clearable {
+  flex: 1;
+  min-width: 0;
+}
+
+.full {
+  width: 100%;
+}
+.grid-section {
+  padding-block: var(--iris-py);
+}

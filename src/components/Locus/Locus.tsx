@@ -1,5 +1,10 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  VisuallyHidden,
+} from '@auspices/iris'
 import React, { Suspense, useCallback, useEffect, useState } from 'react'
-import { Modal } from '@auspices/eos'
 import { useNavigate } from 'react-router'
 import { gql } from 'graphql-tag'
 import { useLazyQuery } from '@apollo/client'
@@ -10,7 +15,6 @@ import {
   usePagination,
 } from '../../hooks'
 import * as hrefs from '../../hooks/useHrefs'
-import { Z } from '../../util/zIndexes'
 import { Kind, LocusOption } from './LocusOptions'
 import {
   EntityTypes,
@@ -260,25 +264,29 @@ export const Locus: React.FC = () => {
   if (visibility === Visibility.Resting) return null
 
   return (
-    <Modal
-      overlay
-      zIndex={Z.MODAL}
-      alignItems="flex-start"
-      onClose={handleClose}
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) handleClose()
+      }}
     >
-      <Suspense fallback={<LocusBusy />}>
-        {status === Status.Resting ? (
-          <LocusMenu
-            mt="25vh"
-            options={[...defaultOptions, ...dynamicOptions, ...searchResults]}
-            onChange={handleChange}
-            onDebouncedChange={handleDebouncedChange}
-            onEnter={handleClose}
-          />
-        ) : (
-          <LocusBusy />
-        )}
-      </Suspense>
-    </Modal>
+      <DialogContent className="locus" aria-describedby={undefined}>
+        <VisuallyHidden>
+          <DialogTitle>Commands</DialogTitle>
+        </VisuallyHidden>
+        <Suspense fallback={<LocusBusy />}>
+          {status === Status.Resting ? (
+            <LocusMenu
+              options={[...defaultOptions, ...dynamicOptions, ...searchResults]}
+              onChange={handleChange}
+              onDebouncedChange={handleDebouncedChange}
+              onEnter={handleClose}
+            />
+          ) : (
+            <LocusBusy />
+          )}
+        </Suspense>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -1,8 +1,7 @@
-import { useToast } from '@auspices/iris'
+import { Button, ButtonProps, useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { Button, PaneOption, PaneOptionProps } from '@auspices/eos'
 import { useRefetch } from '../hooks'
 import { errorMessage } from '../util/errors'
 import {
@@ -28,29 +27,10 @@ enum Mode {
   Error,
 }
 
-type UnpublishCollectionProps = Omit<PaneOptionProps, 'id'> & {
+type UnpublishCollectionProps = Omit<ButtonProps, 'id'> & {
   id: number
 }
 
-export const UnpublishCollectionPaneOption = React.forwardRef(
-  (
-    { id, ...rest }: UnpublishCollectionProps,
-    forwardedRef: React.Ref<HTMLButtonElement>
-  ) => {
-    const { handleClick, disabled, label } = useUnpublishCollection({ id })
-
-    return (
-      <PaneOption
-        ref={forwardedRef}
-        onClick={handleClick}
-        disabled={disabled}
-        {...rest}
-      >
-        {label}
-      </PaneOption>
-    )
-  }
-)
 export const UnpublishCollectionButton = React.forwardRef(
   (
     { id, ...rest }: UnpublishCollectionProps,
@@ -81,30 +61,27 @@ export const useUnpublishCollection = ({ id }: { id: number }) => {
     UnpublishCollectionMutationVariables
   >(UNPUBLISH_COLLECTION_MUTATION)
 
-  const handleClick = useCallback(
-    async (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-      event.preventDefault()
+  const handleClick = useCallback(async () => {
+    if (mode === Mode.Resting) {
+      setMode(Mode.Confirm)
+      return
+    }
 
-      if (mode === Mode.Resting) {
-        setMode(Mode.Confirm)
-        return
-      }
+    setMode(Mode.Saving)
 
-      setMode(Mode.Saving)
+    try {
+      await unpublish({ variables: { id: `${id}` } })
+    } catch (err) {
+      setMode(Mode.Error)
+      toast({ tone: 'error', title: errorMessage(err) })
+      return
+    }
 
-      try {
-        await unpublish({ variables: { id: `${id}` } })
-      } catch (err) {
-        setMode(Mode.Error)
-        toast({ tone: 'error', title: errorMessage(err) })
-      }
+    toast({ title: 'unpublished data' })
 
-      toast({ title: 'unpublished data' })
-
-      refetch()
-    },
-    [id, mode, refetch, toast, unpublish]
-  )
+    setMode(Mode.Resting)
+    refetch()
+  }, [id, mode, refetch, toast, unpublish])
 
   const label = {
     [Mode.Resting]: 'unpublish',

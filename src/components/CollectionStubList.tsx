@@ -1,8 +1,8 @@
+import { Joined, JoinedProps } from '@auspices/iris'
 import React, { useCallback } from 'react'
 import { gql } from 'graphql-tag'
 import { useNavigate } from 'react-router'
 import { useKeyboardListNavigation } from 'use-keyboard-list-navigation'
-import { Stack, StackProps } from '@auspices/eos'
 import { useContextualRef, useHrefs } from '../hooks'
 import { COLLECTION_STUB_FRAGMENT, CollectionStub } from './CollectionStub'
 import { CollectionStubListFragment } from '../generated/graphql'
@@ -14,7 +14,7 @@ export const COLLECTION_STUB_LIST_FRAGMENT = gql`
   ${COLLECTION_STUB_FRAGMENT}
 `
 
-export type CollectionStubListProps = StackProps & {
+export type CollectionStubListProps = JoinedProps & {
   collections: CollectionStubListFragment[]
 }
 
@@ -49,7 +49,7 @@ export const CollectionStubList: React.FC<CollectionStubListProps> = ({
   })
 
   return (
-    <Stack {...rest}>
+    <Joined direction="vertical" {...rest}>
       {collections.map((collection, i) => (
         <CollectionStub
           key={collection.id}
@@ -57,6 +57,6 @@ export const CollectionStubList: React.FC<CollectionStubListProps> = ({
           highlighted={index === i}
         />
       ))}
-    </Stack>
+    </Joined>
   )
 }

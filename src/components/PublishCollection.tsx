@@ -1,8 +1,7 @@
-import { useToast } from '@auspices/iris'
+import { Button, ButtonProps, MenuItem, useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { Button, PaneOption, PaneOptionProps } from '@auspices/eos'
 import { useRefetch } from '../hooks'
 import { errorMessage } from '../util/errors'
 import {
@@ -28,33 +27,22 @@ enum Mode {
   Error,
 }
 
-type PublishCollectionProps = Omit<PaneOptionProps, 'id'> & {
+type PublishCollectionProps = Omit<ButtonProps, 'id'> & {
   id: number
   regenerate?: boolean
 }
 
-export const PublishCollectionPaneOption = React.forwardRef(
-  (
-    { id, regenerate = false, ...rest }: PublishCollectionProps,
-    forwardedRef: React.Ref<HTMLButtonElement>
-  ) => {
-    const { handleClick, disabled, label } = usePublishCollection({
-      id,
-      regenerate,
-    })
-
-    return (
-      <PaneOption
-        ref={forwardedRef}
-        onClick={handleClick}
-        disabled={disabled}
-        {...rest}
-      >
-        {label}
-      </PaneOption>
-    )
-  }
-)
+export function PublishCollectionMenuItem({ id }: { id: number }) {
+  const { handleClick, disabled, label } = usePublishCollection({
+    id,
+    regenerate: false,
+  })
+  return (
+    <MenuItem onSelect={handleClick} disabled={disabled}>
+      {label}
+    </MenuItem>
+  )
+}
 export const PublishCollectionButton = React.forwardRef(
   (
     { id, regenerate = false, ...rest }: PublishCollectionProps,
@@ -94,37 +82,34 @@ export const usePublishCollection = ({
     PublishCollectionMutationVariables
   >(PUBLISH_COLLECTION_MUTATION)
 
-  const handleClick = useCallback(
-    async (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-      event.preventDefault()
+  const handleClick = useCallback(async () => {
+    if (regenerate && mode === Mode.Resting) {
+      setMode(Mode.Confirm)
+      return
+    }
 
-      if (regenerate && mode === Mode.Resting) {
-        setMode(Mode.Confirm)
-        return
-      }
+    setMode(Mode.Saving)
 
-      setMode(Mode.Saving)
+    try {
+      await publish({ variables: { id: `${id}`, regenerate } })
+    } catch (err) {
+      setMode(Mode.Error)
+      toast({ tone: 'error', title: errorMessage(err) })
+      return
+    }
 
-      try {
-        await publish({ variables: { id: `${id}`, regenerate } })
-      } catch (err) {
-        setMode(Mode.Error)
-        toast({ tone: 'error', title: errorMessage(err) })
-      }
+    if (regenerate) {
+      setMode(Mode.Resting)
+      toast({ title: 'regenerated data endpoint' })
+    }
 
-      if (regenerate) {
-        setMode(Mode.Resting)
-        toast({ title: 'regenerated data endpoint' })
-      }
+    if (!regenerate) {
+      toast({ title: 'published data' })
+    }
 
-      if (!regenerate) {
-        toast({ title: 'published data' })
-      }
-
-      refetch()
-    },
-    [regenerate, mode, refetch, publish, id, toast]
-  )
+    setMode(Mode.Resting)
+    refetch()
+  }, [regenerate, mode, refetch, publish, id, toast])
 
   const label = {
     [Mode.Resting]: `${regenerate ? 'regenerate key' : 'publish'}`,

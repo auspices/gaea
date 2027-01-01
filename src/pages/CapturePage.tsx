@@ -1,15 +1,14 @@
-import { useToast } from '@auspices/iris'
-import React, { useReducer } from 'react'
 import {
-  Box,
   Button,
-  Caret,
   Cell,
   ClearableInput,
-  Input,
-  Loading,
-  Stack,
-} from '@auspices/eos'
+  Icon,
+  Joined,
+  LoadingCell,
+  TextArea,
+  useToast,
+} from '@auspices/iris'
+import React, { useReducer } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation, useQuery } from '@apollo/client'
 import {
@@ -19,7 +18,7 @@ import {
   CapturePageCollectionsQueryVariables,
 } from '../generated/graphql'
 import { errorMessage } from '../util/errors'
-import { Link } from 'react-router-dom'
+import { NavButton } from '../components/NavButton'
 import { HREFS } from '../hooks'
 import { BottomNav } from '../components/BottomNav'
 
@@ -143,7 +142,7 @@ export const CapturePage: React.FC = () => {
   }
 
   if (mode === Mode.Input && (loading || !data)) {
-    return <Loading />
+    return <LoadingCell />
   }
 
   return (
@@ -154,9 +153,9 @@ export const CapturePage: React.FC = () => {
         switch (mode) {
           case Mode.Input:
             return (
-              <Stack>
-                <Input
-                  as="textarea"
+              <Joined direction="vertical">
+                <TextArea
+                  aria-label="Content"
                   rows={4}
                   placeholder="begin typing"
                   defaultValue={value}
@@ -180,19 +179,19 @@ export const CapturePage: React.FC = () => {
                     dispatch({ type: 'UPDATE', payload: { mode: Mode.Add } })
                   }}
                 >
-                  next <Caret ml={3} direction="right" />
+                  next <Icon name="right" />
                 </Button>
-              </Stack>
+              </Joined>
             )
 
           case Mode.Add:
             return (
-              <Stack>
+              <Joined direction="vertical">
                 <ClearableInput
                   placeholder="find collection"
                   defaultValue={query}
                   autoFocus
-                  onChange={(query) => {
+                  onValueChange={(query) => {
                     dispatch({
                       type: 'UPDATE',
                       payload: { query },
@@ -202,7 +201,7 @@ export const CapturePage: React.FC = () => {
 
                 {(() => {
                   if (loading || !data) {
-                    return <Loading>looking for “{query}”</Loading>
+                    return <LoadingCell />
                   }
 
                   const {
@@ -210,11 +209,7 @@ export const CapturePage: React.FC = () => {
                   } = data
 
                   if (collections.length === 0) {
-                    return (
-                      <Cell color="secondary" borderColor="secondary">
-                        nothing for “{query}”
-                      </Cell>
-                    )
+                    return <Cell className="muted">nothing for “{query}”</Cell>
                   }
 
                   return (
@@ -222,7 +217,8 @@ export const CapturePage: React.FC = () => {
                       {collections.map((collection) => {
                         return (
                           <Button
-                            selected={ids.includes(collection.id)}
+                            key={collection.id}
+                            aria-pressed={ids.includes(collection.id)}
                             onClick={() => {
                               dispatch({
                                 type: 'TOGGLE',
@@ -237,34 +233,30 @@ export const CapturePage: React.FC = () => {
                     </>
                   )
                 })()}
-              </Stack>
+              </Joined>
             )
 
           case Mode.Saving:
-            return (
-              <Stack>
-                <Loading>
-                  <Box flex="1" textAlign="center">
-                    saving
-                  </Box>
-                </Loading>
-              </Stack>
-            )
+            return <LoadingCell />
         }
       })()}
 
       <BottomNav>
-        <Stack direction="horizontal">
-          <Button as={Link} to={HREFS.collections()}>
-            <Caret direction="left" mr={3} />
+        <Joined>
+          <NavButton to={HREFS.collections()}>
+            <Icon name="left" />
             index
-          </Button>
+          </NavButton>
 
-          <Button flex={1} onClick={handleSave} disabled={ids.length === 0}>
+          <Button
+            className="grow"
+            onClick={handleSave}
+            disabled={mode !== Mode.Add || ids.length === 0}
+          >
             add {ids.length > 0 && `to (${ids.length})`}
-            <Caret ml={3} direction="right" />
+            <Icon name="right" />
           </Button>
-        </Stack>
+        </Joined>
       </BottomNav>
     </>
   )

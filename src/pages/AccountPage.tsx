@@ -1,16 +1,16 @@
+import { readTheme, saveTheme } from '../util/theme'
+import {
+  Icon,
+  Cell,
+  TextField,
+  LoadingCell,
+  Joined,
+  ThemeSwitch,
+} from '@auspices/iris'
 import React from 'react'
 import { gql } from 'graphql-tag'
-import { Link } from 'react-router-dom'
+import { NavButton } from '../components/NavButton'
 import { useQuery } from '@apollo/client'
-import {
-  Button,
-  Caret,
-  Cell,
-  Field,
-  Loading,
-  Stack,
-  useThemer,
-} from '@auspices/eos'
 import { useHrefs } from '../hooks'
 import { AccountPageQuery } from '../generated/graphql'
 
@@ -27,7 +27,7 @@ export const ACCOUNT_PAGE_QUERY = gql`
 `
 
 export const AccountPage: React.FC = () => {
-  const { scheme, toggleScheme } = useThemer()
+  const [theme, setTheme] = React.useState(readTheme)
 
   const hrefs = useHrefs()
 
@@ -39,7 +39,7 @@ export const AccountPage: React.FC = () => {
   }
 
   if (loading || !data) {
-    return <Loading />
+    return <LoadingCell />
   }
 
   const { me } = data
@@ -48,34 +48,31 @@ export const AccountPage: React.FC = () => {
     <>
       <title>{['account', me.username, 'auspices'].join(' / ')}</title>
 
-      <Stack flex="1">
-        <Stack direction="horizontal">
-          <Button as={Link} to={hrefs.collections()}>
-            <Caret direction="left" mr={3} />
+      <Joined direction="vertical" className="grow">
+        <Joined>
+          <NavButton to={hrefs.collections()}>
+            <Icon name="left" />
             {me.username}
-          </Button>
+          </NavButton>
 
-          <Cell flex="1">settings</Cell>
-        </Stack>
+          <Cell className="grow">settings</Cell>
+        </Joined>
 
-        <Field
-          label="username"
-          input={{ value: me.username, readOnly: true }}
-        />
-
-        <Field label="email" input={{ value: me.email, readOnly: true }} />
-
-        <Field
-          label="created"
-          input={{ value: me.createdAt, readOnly: true }}
-        />
-
-        <Field label="color scheme">
-          <Button width="100%" onClick={toggleScheme}>
-            {scheme}
-          </Button>
-        </Field>
-      </Stack>
+        <TextField label="username" value={me.username} readOnly />
+        <TextField label="email" value={me.email} readOnly />
+        <TextField label="created" value={me.createdAt} readOnly />
+        <Joined>
+          <Cell className="grow">color scheme</Cell>
+          <ThemeSwitch
+            value={theme}
+            size="large"
+            onValueChange={(value) => {
+              saveTheme(value)
+              setTheme(value)
+            }}
+          />
+        </Joined>
+      </Joined>
     </>
   )
 }

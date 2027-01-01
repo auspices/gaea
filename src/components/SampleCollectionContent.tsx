@@ -1,9 +1,8 @@
-import { useToast } from '@auspices/iris'
+import { Button, ButtonProps, useToast } from '@auspices/iris'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
 import { gql } from 'graphql-tag'
-import { Button, ButtonProps } from '@auspices/eos'
 import {
   SampleCollectionContentQuery,
   SampleCollectionContentQueryVariables,
@@ -70,6 +69,10 @@ export const SampleCollectionContent: React.FC<
       },
     } = data
 
+    if (!contents.length) {
+      setMode(Mode.Resting)
+      return
+    }
     const [{ id }] = contents
 
     navigate(hrefs.content(id))

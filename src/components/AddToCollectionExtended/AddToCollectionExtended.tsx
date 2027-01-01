@@ -1,7 +1,7 @@
+import { JoinedProps } from '@auspices/iris'
 import React from 'react'
 import { gql } from 'graphql-tag'
 import { useQuery } from '@apollo/client'
-import { StackProps } from '@auspices/eos'
 import {
   AddToCollectionExtendedSearchQuery,
   AddToCollectionExtendedSearchQueryVariables,
@@ -21,7 +21,7 @@ export const ADD_TO_COLLECTION_EXTENDED_SEARCH_QUERY = gql`
   }
 `
 
-type AddToCollectionExtendedProps = StackProps & {
+type AddToCollectionExtendedProps = JoinedProps & {
   value: string
   onDone(): void
 }

@@ -1,7 +1,6 @@
+import { Truncate } from '@auspices/iris'
 import React, { useEffect, useRef } from 'react'
-import styled, { css } from 'styled-components'
-import { Box, Button, ButtonProps, color } from '@auspices/eos'
-import { Link } from 'react-router-dom'
+import { NavButton } from './NavButton'
 import { gql } from 'graphql-tag'
 import scrollIntoView from 'scroll-into-view-if-needed'
 import { useHrefs } from '../hooks'
@@ -16,52 +15,6 @@ export const COLLECTION_STUB_FRAGMENT = gql`
     counts {
       contents
     }
-  }
-`
-
-const Title = styled(Box)`
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 70%;
-`
-
-const Count = styled(Box)`
-  position: relative;
-  z-index: 1;
-  text-shadow: 0 0 2px ${color('background')};
-`
-
-const Delta = styled(Box)`
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 20%;
-  opacity: 0;
-  transition: opacity 125ms, transform 125ms;
-  transform: translateX(-10%);
-`
-
-const highlightedMixin = css`
-  > ${Count} {
-    color: ${color('secondary')};
-  }
-
-  > ${Delta} {
-    opacity: 1;
-    transform: translateX(0);
-  }
-`
-
-const Container = styled(Button)<ButtonProps>`
-  position: relative;
-  justify-content: flex-start;
-  width: 100%;
-
-  ${({ highlighted }) => highlighted && highlightedMixin}
-  &:hover {
-    ${highlightedMixin}
   }
 `
 
@@ -84,22 +37,16 @@ export const CollectionStub: React.FC<CollectionStubProps> = ({
   }, [highlighted])
 
   return (
-    <Container
+    <NavButton
+      className="collection-row"
       ref={ref}
-      as={Link}
       to={hrefs.collection(collection.slug)}
-      highlighted={highlighted}
+      data-highlighted={highlighted || undefined}
       {...rest}
     >
-      <Title>{collection.title}</Title>
-
-      <Count mx={4} color="tertiary">
-        {collection.counts.contents || '∅'}
-      </Count>
-
-      <Delta color="tertiary" fontSize={0}>
-        {collection.updatedAt}
-      </Delta>
-    </Container>
+      <Truncate>{collection.title}</Truncate>
+      <span className="count">{collection.counts.contents || '∅'}</span>
+      <Truncate className="updated">{collection.updatedAt}</Truncate>
+    </NavButton>
   )
 }
