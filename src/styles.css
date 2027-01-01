@@ -352,10 +352,21 @@ body {
   z-index: 4;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(var(--iris-py) + env(safe-area-inset-bottom));
+  bottom: calc(var(--inset) + env(safe-area-inset-bottom));
   background: var(--iris-background);
   width: max-content;
   max-width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .selection-bar {
+    transition: opacity 150ms ease-out, transform 150ms ease-out;
+  }
+  @starting-style {
+    .selection-bar {
+      opacity: 0;
+      transform: translate(-50%, 0.25rem);
+    }
+  }
 }
 .grid-section:has(.selection-bar),
 .home:has(.selection-bar) {

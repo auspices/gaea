@@ -113,7 +113,7 @@ export function GridActions({ clear, refresh, ...selection }: Props) {
         <Joined
           data-selection-controls=""
           className="selection-bar"
-          size="medium"
+          size="small"
           role="group"
           aria-label="Selection"
         >
