@@ -5,7 +5,6 @@ import {
   Cell,
   Input,
   Joined,
-  LoadingCell,
   Stack,
   TextField,
   useToast,
@@ -14,7 +13,7 @@ import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useParams } from 'react-router-dom'
 import { NavButton } from '../components/NavButton'
-import { useMutation, useQuery } from '@apollo/client'
+import { useMutation, useSuspenseQuery } from '@apollo/client'
 import { useHrefs } from '../hooks'
 import { DeleteCollection } from '../components/DeleteCollection'
 import { errorMessage } from '../util/errors'
@@ -61,7 +60,7 @@ enum Mode {
 
 export const CollectionSettingsPage: React.FC = () => {
   const { id = '' } = useParams()
-  const { data, loading, error, refetch } = useQuery<
+  const { data, refetch } = useSuspenseQuery<
     CollectionSettingsPageQuery,
     CollectionSettingsPageQueryVariables
   >(COLLECTION_SETTINGS_PAGE_QUERY, {
@@ -95,7 +94,9 @@ export const CollectionSettingsPage: React.FC = () => {
         })
         setMode(Mode.Resting)
         toast({ title: 'updated' })
-        refetch()
+        React.startTransition(() => {
+          void refetch()
+        })
       } catch (err) {
         toast({ tone: 'error', title: errorMessage(err) })
         setMode(Mode.Dirty)
@@ -103,14 +104,6 @@ export const CollectionSettingsPage: React.FC = () => {
     },
     [id, mode, refetch, toast, state, updateCollectionSettings]
   )
-
-  if (error) {
-    throw error
-  }
-
-  if (loading || !data) {
-    return <LoadingCell />
-  }
 
   const {
     me,

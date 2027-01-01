@@ -1,7 +1,6 @@
 import {
   Icon,
   Joined,
-  LoadingCell,
   MenuItem,
   MenuLabel,
   MenuSeparator,
@@ -11,7 +10,7 @@ import {
 } from '@auspices/iris'
 import React from 'react'
 import { gql } from 'graphql-tag'
-import { useQuery } from '@apollo/client'
+import { useSuspenseQuery } from '@apollo/client'
 import { Link } from 'react-router-dom'
 import { ActionMenu } from '../components/ActionMenu'
 import { NavButton } from '../components/NavButton'
@@ -64,7 +63,7 @@ export const CollectionPage: React.FC = () => {
   const hrefs = useHrefs()
   const { openRandom, sampling } = useSampleCollectionContent()
 
-  const { data, loading, error, refetch } = useQuery<
+  const { data, client } = useSuspenseQuery<
     CollectionPageQuery,
     CollectionPageQueryVariables
   >(COLLECTION_PAGE_QUERY, {
@@ -72,21 +71,18 @@ export const CollectionPage: React.FC = () => {
     variables: { id },
   })
 
-  // With no tiles mounted, the first addition must refresh the count here.
-  useRefetch({
-    refetch: data?.me.collection.counts.contents === 0 ? refetch : undefined,
-  })
-  if (error) {
-    throw error
-  }
-
-  if (loading || !data) {
-    return <LoadingCell />
-  }
-
   const {
     me: { username, collection },
   } = data
+
+  // Refresh the count after a first addition without suspending the empty grid.
+  const refreshCount = React.useCallback(
+    () => client.refetchQueries({ include: [COLLECTION_PAGE_QUERY] }),
+    [client]
+  )
+  useRefetch({
+    refetch: collection.counts.contents === 0 ? refreshCount : undefined,
+  })
 
   return (
     <>

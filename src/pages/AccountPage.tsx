@@ -1,16 +1,9 @@
 import { readTheme, saveTheme } from '../util/theme'
-import {
-  Icon,
-  Cell,
-  DefinitionList,
-  LoadingCell,
-  Joined,
-  ThemeSwitch,
-} from '@auspices/iris'
+import { Icon, Cell, DefinitionList, Joined, ThemeSwitch } from '@auspices/iris'
 import React from 'react'
 import { gql } from 'graphql-tag'
 import { NavButton } from '../components/NavButton'
-import { useQuery } from '@apollo/client'
+import { useSuspenseQuery } from '@apollo/client'
 import { useHrefs } from '../hooks'
 import { AccountPageQuery } from '../generated/graphql'
 
@@ -31,16 +24,7 @@ export const AccountPage: React.FC = () => {
 
   const hrefs = useHrefs()
 
-  const { data, error, loading } =
-    useQuery<AccountPageQuery>(ACCOUNT_PAGE_QUERY)
-
-  if (error) {
-    throw error
-  }
-
-  if (loading || !data) {
-    return <LoadingCell />
-  }
+  const { data } = useSuspenseQuery<AccountPageQuery>(ACCOUNT_PAGE_QUERY)
 
   const { me } = data
 

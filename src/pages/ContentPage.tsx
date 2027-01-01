@@ -1,7 +1,7 @@
-import { Joined, Button, Truncate, LoadingCell, Icon } from '@auspices/iris'
+import { Joined, Button, Truncate, Icon } from '@auspices/iris'
 import React, { useCallback, useEffect } from 'react'
 import { gql } from 'graphql-tag'
-import { useQuery } from '@apollo/client'
+import { useSuspenseQuery } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
 import { NavButton } from '../components/NavButton'
 import { useHrefs } from '../hooks/useHrefs'
@@ -65,7 +65,7 @@ export const ContentPage: React.FC = () => {
   const hrefs = useHrefs()
   const { openRandom, sampling } = useSampleCollectionContent()
 
-  const { data, loading, error } = useQuery<
+  const { data } = useSuspenseQuery<
     ContentPageQuery,
     ContentPageQueryVariables
   >(CONTENT_PAGE_QUERY, {
@@ -74,11 +74,20 @@ export const ContentPage: React.FC = () => {
   })
 
   const handleKeydown = useCallback(
-    ({ key }: KeyboardEvent) => {
-      if (loading || !data) return
-
-      // Only bind navigation arrows if nothing else has focus
-      if (document.activeElement?.tagName !== 'BODY') return
+    (event: KeyboardEvent) => {
+      // Header buttons now keep focus across item changes. Leave editors and menus alone.
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return
+      const focused = document.activeElement
+      if (focused !== document.body && !focused?.closest('.detail-actions'))
+        return
 
       const {
         me: {
@@ -87,36 +96,35 @@ export const ContentPage: React.FC = () => {
         },
       } = data
 
-      switch (key) {
+      function openItem(itemId: number) {
+        const path = hrefs.content(itemId)
+        if (path !== window.location.pathname) navigate(path)
+      }
+      switch (event.key) {
         case 'Escape':
         case 'ArrowUp':
+          event.preventDefault()
           navigate(hrefs.collection(collection.slug), {
             state: { index: content.position },
           })
           break
         case 'ArrowRight':
-          content.next && navigate(hrefs.content(content.next.id))
+          event.preventDefault()
+          if (content.next) openItem(content.next.id)
           break
         case 'ArrowLeft':
-          content.previous && navigate(hrefs.content(content.previous.id))
+          event.preventDefault()
+          if (content.previous) openItem(content.previous.id)
           break
       }
     },
-    [data, navigate, hrefs, loading]
+    [data, navigate, hrefs]
   )
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeydown)
     return () => window.removeEventListener('keydown', handleKeydown)
   }, [handleKeydown])
-
-  if (error) {
-    throw error
-  }
-
-  if (loading || !data) {
-    return <LoadingCell />
-  }
 
   const {
     me: {

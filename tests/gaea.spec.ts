@@ -161,6 +161,81 @@ test('mobile grid and removal confirmation', async ({ page }) => {
   await expect(page.locator('.iris-file-name')).toHaveText(['Second'])
 })
 
+// Hold the next matching response open so even a fast machine sees the pending state.
+async function holdQuery(page: Page, operation: string) {
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/graphql', async (route) => {
+    if (route.request().postDataJSON().operationName === operation) await gate
+    await route.fallback()
+  })
+  return release
+}
+
+test('slow item navigation keeps the header and editor mounted until the next item arrives', async ({
+  page,
+}) => {
+  const calls = await mockAtlas(page, 4)
+  await page.goto('/x/10')
+  const editor = page.getByLabel('Text', { exact: true })
+  await editor.fill('first draft')
+  const header = await page.locator('.detail-nav').elementHandle()
+  const release = await holdQuery(page, 'ContentPageQuery')
+  await page.getByLabel('Next', { exact: true }).click()
+  await page.waitForURL('/x/11')
+  const length = await page.evaluate(() => history.length)
+  await page.keyboard.press('ArrowRight')
+  await page.getByLabel('Next', { exact: true }).click()
+  expect(await page.evaluate(() => history.length)).toEqual(length)
+  await expect(editor).toHaveValue('first draft', { timeout: 1000 })
+  await expect(
+    page.getByRole('button', { name: 'First', exact: true })
+  ).toBeVisible()
+  release()
+  await expect(editor).toHaveValue('Second')
+  expect(await header!.evaluate((node) => node.isConnected)).toBe(true)
+  await expect
+    .poll(() => calls('UpdateContentEntityTextMutation'))
+    .toEqual([{ id: '30', value: 'first draft', type: 'TEXT' }])
+  await page.keyboard.press('ArrowRight')
+  await expect(editor).toHaveValue('Item 2')
+  await page.keyboard.press('ArrowLeft')
+  await expect(editor).toHaveValue('Second')
+})
+
+test('slow navigation between collections, grids and items leaves the current view visible', async ({
+  page,
+}) => {
+  await mockAtlas(page)
+  await page.goto('/xs')
+  const collection = page.locator('.iris-file').first()
+  await expect(collection).toBeVisible()
+  const openCollection = await holdQuery(page, 'CollectionPageQuery')
+  await collection.dblclick()
+  await page.waitForURL('/xs/examples')
+  await expect(page.getByLabel('Collections', { exact: true })).toBeVisible({
+    timeout: 1000,
+  })
+  openCollection()
+  const grid = page.getByLabel('Contents', { exact: true })
+  await expect(grid).toBeVisible()
+  const openItem = await holdQuery(page, 'ContentPageQuery')
+  await grid.locator('.iris-file').first().dblclick()
+  await page.waitForURL('/x/10')
+  await expect(grid).toBeVisible({ timeout: 1000 })
+  openItem()
+  const editor = page.getByLabel('Text', { exact: true })
+  await expect(editor).toHaveValue('First')
+  const returnToGrid = await holdQuery(page, 'CollectionPageQuery')
+  await page.goBack()
+  await page.waitForURL('/xs/examples')
+  await expect(editor).toHaveValue('First', { timeout: 1000 })
+  returnToGrid()
+  await expect(grid).toBeVisible()
+})
+
 test('item header keeps shuffle and both arrows beside the title', async ({
   page,
 }) => {

@@ -141,10 +141,6 @@ export const CapturePage: React.FC = () => {
     }
   }
 
-  if (mode === Mode.Input && (loading || !data)) {
-    return <LoadingCell />
-  }
-
   return (
     <>
       <title>capture / auspices</title>

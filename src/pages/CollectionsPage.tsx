@@ -1,9 +1,9 @@
-import { Joined, LoadingCell, MenuItem, MenuSeparator } from '@auspices/iris'
+import { Joined, MenuItem, MenuSeparator } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { Link, useNavigate } from 'react-router-dom'
 import { ActionMenu } from '../components/ActionMenu'
-import { useApolloClient, useQuery } from '@apollo/client'
+import { useApolloClient, useSuspenseQuery } from '@apollo/client'
 import { useDebounce } from 'use-debounce'
 import { useHrefs } from '../hooks'
 
@@ -30,7 +30,7 @@ export const CollectionsPage: React.FC = () => {
 
   const hrefs = useHrefs()
 
-  const { data, loading, error } = useQuery<CollectionsPageQuery>(
+  const { data } = useSuspenseQuery<CollectionsPageQuery>(
     COLLECTIONS_PAGE_QUERY,
     {
       fetchPolicy: 'network-only',
@@ -47,14 +47,6 @@ export const CollectionsPage: React.FC = () => {
     localStorage.removeItem('jwt')
     navigate(hrefs.root())
   }, [client, navigate, hrefs])
-
-  if (error) {
-    throw error
-  }
-
-  if (loading || !data) {
-    return <LoadingCell />
-  }
 
   const {
     me,

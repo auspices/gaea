@@ -1,7 +1,7 @@
 import { NavButton } from '../components/NavButton'
 import { HREFS } from '../hooks/useHrefs'
-import { Joined, LoadingCell } from '@auspices/iris'
-import { useQuery } from '@apollo/client'
+import { Joined } from '@auspices/iris'
+import { useSuspenseQuery } from '@apollo/client'
 import { gql } from 'graphql-tag'
 import { gridPageSize } from '../hooks/useVisiblePage'
 import { HomePageQuery, HomePageQueryVariables } from '../generated/graphql'
@@ -19,21 +19,13 @@ export const HomePage = () => {
   const [query, setQuery] = useState('')
   const [debouncedQuery] = useDebounce(query, 150)
 
-  const { data, loading, error } = useQuery<
-    HomePageQuery,
-    HomePageQueryVariables
-  >(HOME_PAGE_QUERY, {
-    fetchPolicy: 'network-only',
-    variables: { per },
-  })
-
-  if (error) {
-    throw error
-  }
-
-  if (loading || !data) {
-    return <LoadingCell />
-  }
+  const { data } = useSuspenseQuery<HomePageQuery, HomePageQueryVariables>(
+    HOME_PAGE_QUERY,
+    {
+      fetchPolicy: 'network-only',
+      variables: { per },
+    }
+  )
 
   const {
     me: { id, username, collections, counts },

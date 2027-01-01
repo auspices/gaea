@@ -8,6 +8,27 @@ type Props = Omit<ComponentProps<typeof ButtonLink>, 'href' | 'onClick'> & {
 }
 export function NavButton({ to, state, ...props }: Props) {
   const href = useHref(to)
-  const onClick = useLinkClickHandler<HTMLAnchorElement>(to, { state })
-  return <ButtonLink {...props} href={href} onClick={onClick} />
+  const navigate = useLinkClickHandler<HTMLAnchorElement>(to, { state })
+  return (
+    <ButtonLink
+      {...props}
+      href={href}
+      onClick={(event) => {
+        // History updates before the destination renders. Ignore a second
+        // activation of the same link while its route is still loading.
+        if (
+          !event.metaKey &&
+          !event.ctrlKey &&
+          !event.altKey &&
+          !event.shiftKey &&
+          event.currentTarget.href === window.location.href &&
+          state === undefined
+        ) {
+          event.preventDefault()
+          return
+        }
+        navigate(event)
+      }}
+    />
+  )
 }
