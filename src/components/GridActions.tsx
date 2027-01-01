@@ -109,7 +109,7 @@ export function GridActions({ clear, refresh, ...selection }: Props) {
 
   return (
     <>
-      {selected.size > 0 && (
+      {selected.size > 1 && (
         <Joined
           data-selection-controls=""
           className="selection-bar"
