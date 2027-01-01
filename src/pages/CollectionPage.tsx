@@ -2,7 +2,6 @@ import React from 'react'
 import { gql } from 'graphql-tag'
 import { useQuery } from '@apollo/client'
 import { Link } from 'react-router-dom'
-import { Helmet } from 'react-helmet'
 import {
   Box,
   Button,
@@ -88,9 +87,7 @@ export const CollectionPage: React.FC = () => {
 
   return (
     <>
-      <Helmet>
-        <title>{[collection.title, username].join(' / ')}</title>
-      </Helmet>
+      <title>{[collection.title, username, 'auspices'].join(' / ')}</title>
 
       <Stack flex="1">
         <Stack direction={['vertical', 'vertical', 'horizontal']}>
@@ -188,7 +185,6 @@ export const CollectionPage: React.FC = () => {
                 page={page}
                 per={per}
                 total={collection.counts.contents}
-                flex="1"
               />
 
               {collection.counts.contents > 1 && (

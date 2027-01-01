@@ -1,5 +1,4 @@
 import React from 'react'
-import { Helmet } from 'react-helmet'
 import { Box, Cell, Stack } from '@auspices/eos'
 import { errorMessage, GraphQLError } from '../util/errors'
 import { useLocation } from 'react-router-dom'
@@ -38,9 +37,7 @@ export const ErrorFallback: React.FC<ErrorFallbackProps> = ({
 
   return (
     <>
-      <Helmet>
-        <title>error</title>
-      </Helmet>
+      <title>error / auspices</title>
 
       <Stack>
         {error && (

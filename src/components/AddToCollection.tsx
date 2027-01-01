@@ -1,7 +1,8 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useEffect, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { Box, Button, ClearableInput, Loading, useAlerts } from '@auspices/eos'
+import { Box, Button, ClearableInput, Loading } from '@auspices/eos'
 import { useContextualRef, useHrefs, usePagination, useRefetch } from '../hooks'
 import { errorMessage } from '../util/errors'
 import { Form, FormProps } from './Form'
@@ -53,7 +54,7 @@ export const AddToCollection: React.FC<AddToCollectionProps> = ({
 
   const { refetch } = useRefetch()
   const { page, per, encode } = usePagination()
-  const { sendNotification, sendError } = useAlerts()
+  const { toast } = useToast()
   const [addToCollection] = useMutation<
     AddToCollectionMutation,
     AddToCollectionMutationVariables
@@ -90,7 +91,7 @@ export const AddToCollection: React.FC<AddToCollectionProps> = ({
         variables: { id: String(id), value },
       })
 
-      sendNotification({ body: 'added successfully' })
+      toast({ title: 'added successfully' })
       setMode(Mode.Resting)
       setValue('')
       setInputKey(new Date().getTime())
@@ -106,7 +107,7 @@ export const AddToCollection: React.FC<AddToCollectionProps> = ({
         navigate({ search: encode({ page: 1, per }) })
       }
     } catch (err) {
-      sendError({ body: errorMessage(err) })
+      toast({ tone: 'error', title: errorMessage(err) })
       setMode(Mode.Error)
     }
   }, [
@@ -119,8 +120,7 @@ export const AddToCollection: React.FC<AddToCollectionProps> = ({
     page,
     per,
     refetch,
-    sendError,
-    sendNotification,
+    toast,
     value,
   ])
 
@@ -136,7 +136,7 @@ export const AddToCollection: React.FC<AddToCollectionProps> = ({
 
   const handleUpload = useCallback(
     async ({ url, file }: { url: string; file: File }) => {
-      sendNotification({ body: 'processing upload...' })
+      toast({ title: 'processing upload...' })
 
       const payload = {
         url,
@@ -157,13 +157,13 @@ export const AddToCollection: React.FC<AddToCollectionProps> = ({
           },
         })
 
-        sendNotification({ body: 'added successfully' })
+        toast({ title: 'added successfully' })
         refetch()
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
     },
-    [addToCollection, id, refetch, sendError, sendNotification]
+    [addToCollection, id, refetch, toast]
   )
 
   const handleComplete = useCallback(() => {

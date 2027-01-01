@@ -1,8 +1,9 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback } from 'react'
 import { useMutation } from '@apollo/client'
 import { useDebouncedCallback } from 'use-debounce'
 import { gql } from 'graphql-tag'
-import { KeyValueEditor, StackProps, toSchema, useAlerts } from '@auspices/eos'
+import { KeyValueEditor, StackProps, toSchema } from '@auspices/eos'
 import { errorMessage } from '../util/errors'
 import {
   CollectionSettingsFragment,
@@ -43,7 +44,7 @@ export const CollectionSettings: React.FC<CollectionSettingsProps> = ({
   collection,
   ...rest
 }) => {
-  const { sendNotification, sendError } = useAlerts()
+  const { toast } = useToast()
   const [updateCollection] = useMutation<
     CollectionSettingsMutation,
     CollectionSettingsMutationVariables
@@ -58,12 +59,12 @@ export const CollectionSettings: React.FC<CollectionSettingsProps> = ({
             metadata: JSON.stringify(data),
           },
         })
-        sendNotification({ body: 'saved' })
+        toast({ title: 'saved' })
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
     },
-    [collection.id, sendError, sendNotification, updateCollection]
+    [collection.id, toast, updateCollection]
   )
 
   const debouncedHandleChange = useDebouncedCallback(handleChange, 500)

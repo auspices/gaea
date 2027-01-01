@@ -1,3 +1,4 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import styled from 'styled-components'
 import { FilesUploader } from './FilesUploader'
@@ -10,7 +11,6 @@ import {
   Modal,
   Plus,
   Tooltip,
-  useAlerts,
 } from '@auspices/eos'
 import { errorMessage } from '../util/errors'
 import { Z } from '../util/zIndexes'
@@ -49,7 +49,7 @@ export const FileUploadButton: React.FC<FileUploadButtonProps> = ({
   onComplete: _onComplete,
   ...rest
 }) => {
-  const { sendNotification, sendError } = useAlerts()
+  const { toast } = useToast()
 
   const [acceptedFiles, setAcceptedFiles] = useState<File[]>([])
   const [uploadingFiles, setUploadingFIles] = useState<File[]>([])
@@ -69,7 +69,7 @@ export const FileUploadButton: React.FC<FileUploadButtonProps> = ({
       try {
         onUpload({ url, file })
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
 
       const filename = file.name.substring(
@@ -77,7 +77,7 @@ export const FileUploadButton: React.FC<FileUploadButtonProps> = ({
         file.name.length
       )
 
-      sendNotification({ body: `${filename} added successfully` })
+      toast({ title: `${filename} added successfully` })
 
       setUploadingFIles((prevUploadingFiles) => {
         return prevUploadingFiles.filter(
@@ -85,7 +85,7 @@ export const FileUploadButton: React.FC<FileUploadButtonProps> = ({
         )
       })
     },
-    [onUpload, sendError, sendNotification]
+    [onUpload, toast]
   )
 
   return (

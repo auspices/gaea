@@ -2,7 +2,6 @@ import React from 'react'
 import { gql } from 'graphql-tag'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@apollo/client'
-import { Helmet } from 'react-helmet'
 import {
   Button,
   Caret,
@@ -47,9 +46,7 @@ export const AccountPage: React.FC = () => {
 
   return (
     <>
-      <Helmet>
-        <title>{['account', me.username].join(' / ')}</title>
-      </Helmet>
+      <title>{['account', me.username, 'auspices'].join(' / ')}</title>
 
       <Stack flex="1">
         <Stack direction="horizontal">

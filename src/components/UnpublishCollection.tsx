@@ -1,7 +1,8 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { Button, PaneOption, PaneOptionProps, useAlerts } from '@auspices/eos'
+import { Button, PaneOption, PaneOptionProps } from '@auspices/eos'
 import { useRefetch } from '../hooks'
 import { errorMessage } from '../util/errors'
 import {
@@ -72,7 +73,7 @@ export const UnpublishCollectionButton = React.forwardRef(
 
 export const useUnpublishCollection = ({ id }: { id: number }) => {
   const { refetch } = useRefetch()
-  const { sendNotification, sendError } = useAlerts()
+  const { toast } = useToast()
   const [mode, setMode] = useState(Mode.Resting)
 
   const [unpublish] = useMutation<
@@ -95,14 +96,14 @@ export const useUnpublishCollection = ({ id }: { id: number }) => {
         await unpublish({ variables: { id: `${id}` } })
       } catch (err) {
         setMode(Mode.Error)
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
 
-      sendNotification({ body: 'unpublished data' })
+      toast({ title: 'unpublished data' })
 
       refetch()
     },
-    [id, mode, refetch, sendError, sendNotification, unpublish]
+    [id, mode, refetch, toast, unpublish]
   )
 
   const label = {

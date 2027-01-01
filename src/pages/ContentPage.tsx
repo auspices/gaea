@@ -3,7 +3,6 @@ import { gql } from 'graphql-tag'
 import { useQuery } from '@apollo/client'
 import { Link, useNavigate } from 'react-router-dom'
 import { Box, Button, Caret, Loading, Stack } from '@auspices/eos'
-import { Helmet } from 'react-helmet'
 import { useHrefs } from '../hooks/useHrefs'
 import { BottomNav } from '../components/BottomNav'
 import {
@@ -123,9 +122,9 @@ export const ContentPage: React.FC = () => {
 
   return (
     <>
-      <Helmet>
-        <title>{[entity.name, collection.title, username].join(' / ')}</title>
-      </Helmet>
+      <title>
+        {[entity.name, collection.title, username, 'auspices'].join(' / ')}
+      </title>
 
       <Stack flex="1">
         <Stack direction={['vertical', 'vertical', 'horizontal']}>

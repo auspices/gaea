@@ -1,8 +1,8 @@
 import React from 'react'
 import { gql } from 'graphql-tag'
-import { Dropdown, PaneOption } from '@auspices/eos'
+import { MenuItem } from '@auspices/iris'
+import { ActionMenu } from '../../ActionMenu'
 import { ContentEntityHeaderAttachmentFragment } from '../../../generated/graphql'
-import { Z } from '../../../util/zIndexes'
 
 export const CONTENT_ENTITY_HEADER_ATTACHMENT_FRAGMENT = gql`
   fragment ContentEntityHeaderAttachmentFragment on Attachment {
@@ -18,12 +18,14 @@ export type ContentEntityHeaderAttachmentProps = {
 
 export const ContentEntityHeaderAttachment: React.FC<
   ContentEntityHeaderAttachmentProps
-> = ({ attachment, ...rest }) => {
+> = ({ attachment }) => {
   return (
-    <Dropdown label={attachment.name} flex="1" zIndex={Z.DROPDOWN} {...rest}>
-      <PaneOption as="a" href={attachment.url} target="_blank">
-        open in new tab
-      </PaneOption>
-    </Dropdown>
+    <ActionMenu label={attachment.name}>
+      <MenuItem asChild>
+        <a rel="noreferrer" href={attachment.url} target="_blank">
+          open in new tab
+        </a>
+      </MenuItem>
+    </ActionMenu>
   )
 }

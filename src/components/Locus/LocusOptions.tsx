@@ -11,7 +11,7 @@ export enum Kind {
 
 export type LocusOption = {
   key: string
-  label: string | JSX.Element
+  label: React.ReactNode
   kind: Kind
   onClick(done: () => void): void
 }

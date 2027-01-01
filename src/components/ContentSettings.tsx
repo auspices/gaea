@@ -1,8 +1,9 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback } from 'react'
 import { useMutation } from '@apollo/client'
 import { useDebouncedCallback } from 'use-debounce'
 import { gql } from 'graphql-tag'
-import { KeyValueEditor, toSchema, useAlerts } from '@auspices/eos'
+import { KeyValueEditor, toSchema } from '@auspices/eos'
 import { errorMessage } from '../util/errors'
 import {
   ContentSettingsFragment,
@@ -36,7 +37,7 @@ export const ContentSettings: React.FC<ContentSettingsProps> = ({
   content,
   ...rest
 }) => {
-  const { sendNotification, sendError } = useAlerts()
+  const { toast } = useToast()
   const [updateContent] = useMutation<
     ContentSettingsMutation,
     ContentSettingsMutationVariables
@@ -51,12 +52,12 @@ export const ContentSettings: React.FC<ContentSettingsProps> = ({
             metadata: JSON.stringify(data),
           },
         })
-        sendNotification({ body: 'saved' })
+        toast({ title: 'saved' })
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
     },
-    [content.id, sendError, sendNotification, updateContent]
+    [content.id, toast, updateContent]
   )
 
   const debouncedHandleChange = useDebouncedCallback(handleChange, 500)

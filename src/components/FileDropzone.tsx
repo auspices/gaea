@@ -1,6 +1,7 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
-import { Modal, useAlerts } from '@auspices/eos'
+import { Modal } from '@auspices/eos'
 import { FilesUploader } from './FilesUploader'
 import { errorMessage } from '../util/errors'
 import { Z } from '../util/zIndexes'
@@ -20,7 +21,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
   onUpload,
   onComplete,
 }) => {
-  const { sendNotification, sendError } = useAlerts()
+  const { toast } = useToast()
 
   const [mode, setMode] = useState(Mode.Resting)
   const [uploadingFiles, setUploadingFiles] = useState<File[]>([])
@@ -51,7 +52,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
       try {
         onUpload({ url, file })
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
 
       const filename = file.name.substring(
@@ -59,7 +60,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
         file.name.length
       )
 
-      sendNotification({ body: `${filename} added successfully` })
+      toast({ title: `${filename} added successfully` })
 
       setUploadingFiles((prevUploadingFiles) => {
         return prevUploadingFiles.filter(
@@ -67,7 +68,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
         )
       })
     },
-    [onUpload, sendError, sendNotification]
+    [onUpload, toast]
   )
 
   useEffect(() => {

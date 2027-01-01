@@ -82,7 +82,7 @@ export const CollectionContent: React.FC<CollectionContentProps> = ({
       ? hrefs.collection(content.entity.slug)
       : hrefs.content(content.id)
 
-  const timer = useRef<ReturnType<typeof setTimeout>>()
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const handleMouseEnter = useCallback(() => {
     if (mode === Mode.Open) return

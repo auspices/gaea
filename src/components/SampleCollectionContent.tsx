@@ -1,8 +1,9 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
 import { gql } from 'graphql-tag'
-import { Button, ButtonProps, useAlerts } from '@auspices/eos'
+import { Button, ButtonProps } from '@auspices/eos'
 import {
   SampleCollectionContentQuery,
   SampleCollectionContentQueryVariables,
@@ -37,7 +38,7 @@ enum Mode {
 export const SampleCollectionContent: React.FC<
   SampleCollectionContentProps
 > = ({ id, children, ...rest }) => {
-  const { sendError } = useAlerts()
+  const { toast } = useToast()
 
   const hrefs = useHrefs()
 
@@ -57,7 +58,7 @@ export const SampleCollectionContent: React.FC<
 
   useEffect(() => {
     if (error) {
-      sendError({ body: errorMessage(error) })
+      toast({ tone: 'error', title: errorMessage(error) })
       setMode(Mode.Resting)
     }
 
@@ -72,7 +73,7 @@ export const SampleCollectionContent: React.FC<
     const [{ id }] = contents
 
     navigate(hrefs.content(id))
-  }, [data, error, navigate, hrefs, loading, sendError])
+  }, [data, error, navigate, hrefs, loading, toast])
 
   return (
     <Button

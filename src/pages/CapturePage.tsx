@@ -1,5 +1,5 @@
+import { useToast } from '@auspices/iris'
 import React, { useReducer } from 'react'
-import { Helmet } from 'react-helmet'
 import {
   Box,
   Button,
@@ -9,7 +9,6 @@ import {
   Input,
   Loading,
   Stack,
-  useAlerts,
 } from '@auspices/eos'
 import { gql } from 'graphql-tag'
 import { useMutation, useQuery } from '@apollo/client'
@@ -106,7 +105,7 @@ export const CapturePage: React.FC = () => {
     INITIAL_STATE
   )
 
-  const { sendError, sendNotification } = useAlerts()
+  const { toast } = useToast()
 
   const [addToCollectionsMutation] = useMutation<
     AddToCollectionsMutation,
@@ -135,10 +134,10 @@ export const CapturePage: React.FC = () => {
         },
       })
 
-      sendNotification({ body: 'successfully added' })
+      toast({ title: 'successfully added' })
       dispatch({ type: 'RESET' })
     } catch (err) {
-      sendError({ body: errorMessage(err) })
+      toast({ tone: 'error', title: errorMessage(err) })
       dispatch({ type: 'UPDATE', payload: { mode: Mode.Add } })
     }
   }
@@ -149,9 +148,7 @@ export const CapturePage: React.FC = () => {
 
   return (
     <>
-      <Helmet>
-        <title>capture</title>
-      </Helmet>
+      <title>capture / auspices</title>
 
       {(() => {
         switch (mode) {

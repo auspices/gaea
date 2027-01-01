@@ -1,3 +1,4 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { Link, useParams } from 'react-router-dom'
@@ -11,9 +12,7 @@ import {
   Loading,
   Stack,
   Tooltip,
-  useAlerts,
 } from '@auspices/eos'
-import { Helmet } from 'react-helmet'
 import { useHrefs } from '../hooks'
 import { DeleteCollection } from '../components/DeleteCollection'
 import { Fieldset, FieldsetData } from '../components/Fieldset'
@@ -76,7 +75,7 @@ export const CollectionSettingsPage: React.FC = () => {
 
   const hrefs = useHrefs()
 
-  const { sendError, sendNotification } = useAlerts()
+  const { toast } = useToast()
 
   const [mode, setMode] = useState(Mode.Resting)
   const [state, setState] = useState<FieldsetData>()
@@ -88,29 +87,21 @@ export const CollectionSettingsPage: React.FC = () => {
       if (mode !== Mode.Dirty) return
 
       setMode(Mode.Saving)
-      sendNotification({ body: 'saving' })
+      toast({ title: 'saving' })
 
       try {
         await updateCollectionSettings({
           variables: { id, title: state?.title },
         })
         setMode(Mode.Resting)
-        sendNotification({ body: 'updated' })
+        toast({ title: 'updated' })
         refetch()
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
         setMode(Mode.Dirty)
       }
     },
-    [
-      id,
-      mode,
-      refetch,
-      sendError,
-      sendNotification,
-      state,
-      updateCollectionSettings,
-    ]
+    [id, mode, refetch, toast, state, updateCollectionSettings]
   )
 
   const handleChange = useCallback((data: FieldsetData) => {
@@ -133,9 +124,7 @@ export const CollectionSettingsPage: React.FC = () => {
 
   return (
     <>
-      <Helmet>
-        <title>{['settings', collection.title].join(' / ')}</title>
-      </Helmet>
+      <title>{['settings', collection.title, 'auspices'].join(' / ')}</title>
 
       <Stack flex="1">
         <Stack direction={['vertical', 'vertical', 'horizontal']}>

@@ -1,7 +1,8 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { Button, PaneOption, PaneOptionProps, useAlerts } from '@auspices/eos'
+import { Button, PaneOption, PaneOptionProps } from '@auspices/eos'
 import { useRefetch } from '../hooks'
 import { errorMessage } from '../util/errors'
 import {
@@ -85,7 +86,7 @@ export const usePublishCollection = ({
   regenerate: boolean
 }) => {
   const { refetch } = useRefetch()
-  const { sendNotification, sendError } = useAlerts()
+  const { toast } = useToast()
   const [mode, setMode] = useState(Mode.Resting)
 
   const [publish] = useMutation<
@@ -108,21 +109,21 @@ export const usePublishCollection = ({
         await publish({ variables: { id: `${id}`, regenerate } })
       } catch (err) {
         setMode(Mode.Error)
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
 
       if (regenerate) {
         setMode(Mode.Resting)
-        sendNotification({ body: 'regenerated data endpoint' })
+        toast({ title: 'regenerated data endpoint' })
       }
 
       if (!regenerate) {
-        sendNotification({ body: 'published data' })
+        toast({ title: 'published data' })
       }
 
       refetch()
     },
-    [regenerate, mode, refetch, publish, id, sendError, sendNotification]
+    [regenerate, mode, refetch, publish, id, toast]
   )
 
   const label = {

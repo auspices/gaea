@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Divider, Dropdown, Loading, PaneOption, Stack } from '@auspices/eos'
 import { useApolloClient, useQuery } from '@apollo/client'
 import { useDebounce } from 'use-debounce'
-import { Helmet } from 'react-helmet'
 import { useHrefs, usePagination } from '../hooks'
 import { Pagination } from '../components/Pagination'
 import { BottomNav } from '../components/BottomNav'
@@ -80,9 +79,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = () => {
 
   return (
     <>
-      <Helmet>
-        <title>{username}</title>
-      </Helmet>
+      <title>{[username, 'auspices'].join(' / ')}</title>
 
       <Stack>
         <Stack direction="horizontal">

@@ -1,7 +1,8 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { PaneOption, PaneOptionProps, useAlerts } from '@auspices/eos'
+import { PaneOption, PaneOptionProps } from '@auspices/eos'
 import { useRefetch } from '../hooks'
 import { errorMessage } from '../util/errors'
 import {
@@ -44,7 +45,7 @@ export const RepositionCollectionContent = React.forwardRef(
     forwardedRef: React.Ref<HTMLButtonElement>
   ) => {
     const { refetch } = useRefetch()
-    const { sendError } = useAlerts()
+    const { toast } = useToast()
     const [mode, setMode] = useState(Mode.Resting)
 
     const [reposition] = useMutation<
@@ -64,12 +65,12 @@ export const RepositionCollectionContent = React.forwardRef(
           })
         } catch (err) {
           setMode(Mode.Error)
-          sendError({ body: errorMessage(err) })
+          toast({ tone: 'error', title: errorMessage(err) })
         }
 
         refetch()
       },
-      [action, contentId, refetch, reposition, sendError]
+      [action, contentId, refetch, reposition, toast]
     )
 
     return (

@@ -1,9 +1,10 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useEffect, useReducer, useRef } from 'react'
 import { gql } from 'graphql-tag'
 import styled from 'styled-components'
 import { useMutation } from '@apollo/client'
 import { useDebounce } from 'use-debounce'
-import { Box, Cell, Input, Split, Stack, useAlerts } from '@auspices/eos'
+import { Box, Cell, Input, Split, Stack } from '@auspices/eos'
 import { errorMessage } from '../../../util/errors'
 import { ContentEntityTextFragment } from '../../../generated/graphql'
 import { themeGet } from '@styled-system/theme-get'
@@ -87,7 +88,7 @@ export const ContentEntityText: React.FC<ContentEntityTextProps> = ({
   ...rest
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
-  const { sendError } = useAlerts()
+  const { toast } = useToast()
 
   const [updateEntity] = useMutation(UPDATE_CONTENT_ENTITY_TEXT_MUTATION)
 
@@ -113,9 +114,9 @@ export const ContentEntityText: React.FC<ContentEntityTextProps> = ({
       })
       dispatch({ type: 'SAVED' })
     } catch (err) {
-      sendError({ body: errorMessage(err) })
+      toast({ tone: 'error', title: errorMessage(err) })
     }
-  }, [sendError, state.edited, state.value, text.id, updateEntity])
+  }, [toast, state.edited, state.value, text.id, updateEntity])
 
   const handleBeforeUnload = useCallback(
     (event: BeforeUnloadEvent) => {

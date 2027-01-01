@@ -1,7 +1,8 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { useMutation } from '@apollo/client'
 import { gql } from 'graphql-tag'
-import { PaneOption, PaneOptionProps, useAlerts } from '@auspices/eos'
+import { PaneOption, PaneOptionProps } from '@auspices/eos'
 import { errorMessage } from '../util/errors'
 import { useRefetch } from '../hooks'
 import {
@@ -45,7 +46,7 @@ export const RemoveFromCollection = React.forwardRef(
     const [mode, setMode] = useState(Mode.Resting)
 
     const { refetch } = useRefetch()
-    const { sendError, sendNotification } = useAlerts()
+    const { toast } = useToast()
 
     const [removeFromCollection] = useMutation<
       RemoveFromCollectionMutation,
@@ -67,22 +68,15 @@ export const RemoveFromCollection = React.forwardRef(
           await removeFromCollection({
             variables: { contentId: `${contentId}` },
           })
-          sendNotification({ body: 'successfully removed' })
+          toast({ title: 'successfully removed' })
         } catch (err) {
           setMode(Mode.Error)
-          sendError({ body: errorMessage(err) })
+          toast({ tone: 'error', title: errorMessage(err) })
         }
 
         refetch()
       },
-      [
-        contentId,
-        mode,
-        refetch,
-        removeFromCollection,
-        sendError,
-        sendNotification,
-      ]
+      [contentId, mode, refetch, removeFromCollection, toast]
     )
 
     return (

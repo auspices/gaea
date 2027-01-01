@@ -1,0 +1,13 @@
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.menu-trigger svg {
+  flex-shrink: 0;
+}
+.menu-trigger[data-state='open'] svg {
+  transform: rotate(180deg);
+}
+.pagination > div > * {
+  flex: 1;
+}

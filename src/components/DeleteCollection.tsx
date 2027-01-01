@@ -1,15 +1,9 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useNavigate } from 'react-router-dom'
 import { useMutation } from '@apollo/client'
-import {
-  Button,
-  ButtonProps,
-  Cell,
-  Input,
-  Stack,
-  useAlerts,
-} from '@auspices/eos'
+import { Button, ButtonProps, Cell, Input, Stack } from '@auspices/eos'
 import { useHrefs } from '../hooks'
 import { errorMessage } from '../util/errors'
 import { DeleteCollectionMutation } from '../generated/graphql'
@@ -46,7 +40,7 @@ export const DeleteCollection: React.FC<DeleteCollectionProps> = ({
   const navigate = useNavigate()
   const hrefs = useHrefs()
 
-  const { sendError, sendNotification } = useAlerts()
+  const { toast } = useToast()
 
   const [mode, setMode] = useState(Mode.Resting)
   const [input, setInput] = useState('')
@@ -59,22 +53,13 @@ export const DeleteCollection: React.FC<DeleteCollectionProps> = ({
 
       try {
         await deleteCollection({ variables: { id } })
-        sendNotification({ body: 'deleted successfully' })
+        toast({ title: 'deleted successfully' })
         navigate(hrefs.collections())
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
     },
-    [
-      confirmation,
-      deleteCollection,
-      navigate,
-      hrefs,
-      id,
-      input,
-      sendError,
-      sendNotification,
-    ]
+    [confirmation, deleteCollection, navigate, hrefs, id, input, toast]
   )
 
   const handleConfirm = useCallback(() => setMode(Mode.Confirm), [])

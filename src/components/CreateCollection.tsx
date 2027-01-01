@@ -1,8 +1,9 @@
+import { useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
-import { Button, ClearableInput, useAlerts, useConfirm } from '@auspices/eos'
+import { Button, ClearableInput, useConfirm } from '@auspices/eos'
 import { useContextualRef, useHrefs } from '../hooks'
 import { errorMessage } from '../util/errors'
 import { Form } from './Form'
@@ -51,7 +52,7 @@ export const CreateCollection: React.FC<CreateCollectionProps> = ({
 
   const { setContextualRef } = useContextualRef()
 
-  const { sendNotification, sendError } = useAlerts()
+  const { toast } = useToast()
 
   const [mode, setMode] = useState(Mode.Resting)
   const [value, setValue] = useState('')
@@ -70,13 +71,13 @@ export const CreateCollection: React.FC<CreateCollectionProps> = ({
     try {
       const { data } = await createCollection({ variables: { title: value } })
       const { collection } = data!.createCollection!
-      sendNotification({ body: `successfully created ${collection.title}` })
+      toast({ title: `successfully created ${collection.title}` })
       navigate(hrefs.collection(collection.slug))
     } catch (err) {
       setMode(Mode.Error)
-      sendError({ body: errorMessage(err) })
+      toast({ tone: 'error', title: errorMessage(err) })
     }
-  }, [createCollection, navigate, hrefs, sendError, sendNotification, value])
+  }, [createCollection, navigate, hrefs, toast, value])
 
   const { requestConfirmation, Confirmation } = useConfirm({
     onConfirm: handleConfirm,
