@@ -6,7 +6,7 @@ import {
 } from '@auspices/iris'
 import React, { Suspense, useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { gql } from 'graphql-tag'
+import { LOCUS_COLLECTIONS_QUERY } from '../collectionSearch'
 import { useLazyQuery } from '@apollo/client'
 import {
   useAddEntityToCollection,
@@ -25,19 +25,6 @@ import { LocusBusy } from './LocusBusy'
 import { Status, useLocus, Visibility } from './LocusContext'
 
 const LocusMenu = React.lazy(() => import('./LocusMenu'))
-
-export const LOCUS_COLLECTIONS_QUERY = gql`
-  query LocusCollectionsQuery($query: String!) {
-    filtered: me {
-      id
-      collections(per: 5, query: $query) {
-        id
-        slug
-        title
-      }
-    }
-  }
-`
 
 const addCommand = (
   condition: boolean,

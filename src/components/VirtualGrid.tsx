@@ -1,5 +1,8 @@
 import { useGridSelection } from '../hooks/useGridSelection'
-import { Joined, Cell, Button } from '@auspices/iris'
+import { GridActions } from './GridActions'
+import type { GridSource } from './gridBatch'
+import { useGridRefresh } from '../hooks/useGridRefresh'
+import { useRefetch } from '../hooks/useRefetch'
 import {
   useEffect,
   useRef,
@@ -36,6 +39,7 @@ export type TileLocation = {
   focusRef?: (node: HTMLElement | null) => void
 }
 type Props = {
+  source: GridSource
   total: number
   label: string
   legacyPer?: number
@@ -43,12 +47,15 @@ type Props = {
   children: (location: TileLocation) => ReactNode
 }
 export function VirtualGrid({
+  source,
   total,
   label,
   legacyPer,
   gridRef,
   children,
 }: Props) {
+  const refresh = useGridRefresh(source)
+  useRefetch({ refetch: refresh })
   const { key: entry } = useLocation()
   const [per] = useState(gridPageSize)
   const { selected, select, clear, box, root } = useGridSelection(total)
@@ -155,12 +162,14 @@ export function VirtualGrid({
         />
       </div>
       {box && <div className="selection-box" style={box} />}
-      {selected.size > 0 && (
-        <Joined data-selection-controls="" className="selection-bar">
-          <Cell role="status">{selected.size} selected</Cell>
-          <Button onClick={clear}>clear</Button>
-        </Joined>
-      )}
+      <GridActions
+        source={source}
+        total={total}
+        per={per}
+        selected={selected}
+        clear={clear}
+        refresh={refresh}
+      />
     </>
   )
 }

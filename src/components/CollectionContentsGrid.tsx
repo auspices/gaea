@@ -1,6 +1,6 @@
 import { Button, Skeleton } from '@auspices/iris'
-import { memo, useCallback, useLayoutEffect } from 'react'
-import { useApolloClient, useQuery } from '@apollo/client'
+import { memo } from 'react'
+import { useQuery } from '@apollo/client'
 import { VirtualGrid, type TileLocation } from './VirtualGrid'
 import { useVisiblePage } from '../hooks/useVisiblePage'
 import { gql } from 'graphql-tag'
@@ -15,7 +15,6 @@ import {
   HomeContentsQuery,
   HomeContentsQueryVariables,
 } from '../generated/graphql'
-import { useRefetch } from '../hooks'
 
 export const COLLECTION_CONTENTS_GRID_FRAGMENT = gql`
   fragment CollectionContentsGridFragment on Collection {
@@ -62,30 +61,16 @@ export function CollectionContentsGrid({
   total,
   owner,
 }: GridProps) {
-  const client = useApolloClient()
-  // Discard stale offsets after inserts, moves and removals, including pages
-  // with no mounted tiles. Only visible queries should hit the network again.
-  const refresh = useCallback(
-    () =>
-      client.refetchQueries({
-        updateCache(cache) {
-          cache.evict({ id: owner, fieldName: 'contents' })
-        },
-        onQueryUpdated(query) {
-          return query.options.fetchPolicy === 'cache-only'
-            ? false
-            : query.refetch()
-        },
-      }),
-    [client, owner]
-  )
-  useRefetch({ refetch: refresh })
-  useLayoutEffect(() => {
-    client.cache.evict({ id: owner, fieldName: 'contents' })
-  }, [client, owner])
-
   return (
-    <VirtualGrid label="Contents" total={total}>
+    <VirtualGrid
+      source={
+        collectionId
+          ? { kind: 'contents', owner, slug: collectionId }
+          : { kind: 'home', owner }
+      }
+      label="Contents"
+      total={total}
+    >
       {(location) => <GridTile {...location} collectionId={collectionId} />}
     </VirtualGrid>
   )

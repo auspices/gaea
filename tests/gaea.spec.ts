@@ -87,8 +87,25 @@ async function mockAtlas(page: Page, total = 2, rowCount = 1) {
       )
       collection.counts.contents = items.length
     }
+    const { id, counts } = me
+    if (request.operationName === 'SelectedContentsQuery') {
+      return route.fulfill({
+        json: { data: { me: { id, collection: me.collection } } },
+      })
+    }
+    if (request.operationName === 'SelectedCollectionsQuery') {
+      return route.fulfill({
+        json: { data: { me: { id, counts, collections } } },
+      })
+    }
+    if (request.operationName === 'SelectedHomeQuery') {
+      return route.fulfill({ json: { data: { me: { id, counts, contents } } } })
+    }
     const data = {
       me,
+      repositionCollectionContent: { collection },
+      addEntityToCollection: { collection, content: items[0] },
+      addEntityFromContentToCollection: { collection, content: items[0] },
       filtered:
         request.variables.query === 'missing' ? { ...me, collections: [] } : me,
       removeFromCollection: {
@@ -107,7 +124,7 @@ async function mockAtlas(page: Page, total = 2, rowCount = 1) {
       updateCollection: { collection },
       addToCollection: { collection, content: items[0] },
       updateEntity: {
-        entity: { ...items[0].entity, body: request.variables.value },
+        entity: { ...items[0]?.entity, body: request.variables.value },
       },
     }
     return route.fulfill({ json: { data } })
@@ -513,3 +530,244 @@ for (const path of ['/xs', '/xs/examples']) {
     expect(await selected()).toEqual([])
   })
 }
+
+async function chooseAction(page: Page, action: string) {
+  await page
+    .getByRole('group', { name: 'Selection', exact: true })
+    .getByRole('button', { name: 'actions' })
+    .click()
+  await page.getByRole('menuitem', { name: action, exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  return dialog
+}
+
+test('bulk remove confirms and resolves stable IDs before refreshing once', async ({
+  page,
+}) => {
+  const calls = await mockAtlas(page, 5)
+  await page.goto('/xs/examples')
+  const tiles = page.locator('.iris-file')
+  await tiles.first().click()
+  await tiles.nth(2).click({ modifiers: ['Shift'] })
+  const dialog = await chooseAction(page, 'remove')
+  expect(calls('RemoveFromCollectionMutation')).toHaveLength(0)
+  await dialog.getByText('cancel').click()
+  await expect(page.getByText('3 selected')).toBeVisible()
+  await chooseAction(page, 'remove')
+  const times: number[] = []
+  page.on('request', (request) => {
+    if (request.postData()?.includes('RemoveFromCollectionMutation'))
+      times.push(Date.now())
+  })
+  await dialog.getByRole('button', { name: 'remove' }).click()
+  await expect(dialog.getByRole('progressbar')).toBeVisible()
+  await expect(page.locator('.iris-file-name')).toHaveText(['Item 3', 'Item 4'])
+  expect(calls('RemoveFromCollectionMutation').map((x) => x.contentId)).toEqual(
+    ['10', '11', '12']
+  )
+  expect(times[1] - times[0]).toBeGreaterThanOrEqual(285)
+  expect(calls('CollectionContentsGridQuery')).toHaveLength(2)
+})
+
+test('bulk add keeps collection order and refuses self nesting', async ({
+  page,
+}) => {
+  const calls = await mockAtlas(page, 3, 5)
+  await page.goto('/xs')
+  const tiles = page.locator('.iris-file')
+  await tiles.first().click()
+  await tiles.nth(1).click({ modifiers: ['Meta'] })
+  const dialog = await chooseAction(page, 'add to collection')
+  await dialog.getByRole('button', { name: 'Collection 0' }).click()
+  await expect(dialog).toContainText('cannot contain itself')
+  expect(calls('AddEntityToCollectionMutation')).toHaveLength(0)
+  await dialog.getByText('close').click()
+  await chooseAction(page, 'add to collection')
+  await dialog.getByRole('button', { name: 'Collection 3' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(calls('AddEntityToCollectionMutation')).toEqual(
+    ['2', '1'].map((entityId) => ({
+      id: '4',
+      entityId,
+      entityType: 'COLLECTION',
+    }))
+  )
+})
+
+test('bulk move reports individual errors and continues in order', async ({
+  page,
+}) => {
+  await mockAtlas(page, 4)
+  const ids: string[] = []
+  await page.route('**/graphql', (route) => {
+    const req = route.request().postDataJSON()
+    if (req.operationName === 'RepositionCollectionContentMutation') {
+      ids.push(req.variables.contentId)
+      if (req.variables.contentId === '11')
+        return route.fulfill({ json: { errors: [{ message: 'Item locked' }] } })
+    }
+    return route.fallback()
+  })
+  await page.goto('/xs/examples')
+  const tiles = page.locator('.iris-file')
+  await tiles.first().click()
+  await tiles.nth(2).click({ modifiers: ['Shift'] })
+  const dialog = await chooseAction(page, 'move to start')
+  await dialog.getByRole('button', { name: 'move to start' }).click()
+  await expect(dialog).toContainText('2 completed, 1 failed')
+  await expect(dialog).toContainText('#11 — item locked')
+  expect(ids).toEqual(['12', '11', '10'])
+})
+
+test('bulk range crosses unloaded pages, checks only IDs and can be stopped', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 770 })
+  const calls = await mockAtlas(page, 3, 48)
+  await page.goto('/xs')
+  await page.locator('.iris-file').first().click()
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  const last = page.locator('[data-index="47"] .iris-file')
+  await last.click({ modifiers: ['Shift'] })
+  await expect(page.getByText('48 selected')).toBeVisible()
+  expect(calls('CollectionTilesQuery').map((x) => x.page)).toEqual([1, 4])
+  expect(calls('SelectedCollectionsQuery')).toHaveLength(0)
+  const dialog = await chooseAction(page, 'publish')
+  // Stop while the first mutation is still in flight.
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/graphql', async (route) => {
+    if (
+      route.request().postDataJSON().operationName ===
+      'PublishCollectionMutation'
+    )
+      await pending
+    await route.fallback()
+  })
+  const first = page.waitForRequest(
+    (req) => !!req.postData()?.includes('PublishCollectionMutation')
+  )
+  await dialog.getByRole('button', { name: 'publish' }).click()
+  await first
+  await dialog.getByRole('button', { name: 'stop' }).click()
+  release()
+  await expect(dialog).toHaveCount(0)
+  expect(calls('SelectedCollectionsQuery').map((x) => x.page)).toEqual([
+    1, 2, 3, 4,
+  ])
+  expect(calls('PublishCollectionMutation')).toEqual([
+    { id: '1', regenerate: false },
+  ])
+  await expect(page.getByText(/47 not run/).first()).toBeVisible()
+})
+
+test('bulk operation aborts before writing if a selected item changed', async ({
+  page,
+}) => {
+  const calls = await mockAtlas(page, 2)
+  await page.route('**/graphql', (route) => {
+    if (
+      route.request().postDataJSON().operationName === 'SelectedContentsQuery'
+    ) {
+      return route.fulfill({
+        json: {
+          data: {
+            me: {
+              id: 2,
+              collection: {
+                id: 1,
+                counts: { contents: 2 },
+                contents: [{ id: 11 }, { id: 10 }],
+              },
+            },
+          },
+        },
+      })
+    }
+    return route.fallback()
+  })
+  await page.goto('/xs/examples')
+  await page.locator('.iris-file').first().click()
+  const dialog = await chooseAction(page, 'remove')
+  await dialog.getByRole('button', { name: 'remove' }).click()
+  await expect(dialog).toContainText('grid changed')
+  expect(calls('RemoveFromCollectionMutation')).toHaveLength(0)
+})
+
+test('bulk move stops on rate limit without retrying', async ({ page }) => {
+  await mockAtlas(page, 4)
+  const ids: string[] = []
+  await page.route('**/graphql', (route) => {
+    const req = route.request().postDataJSON()
+    if (req.operationName === 'RepositionCollectionContentMutation') {
+      ids.push(req.variables.contentId)
+      return route.fulfill({
+        status: 429,
+        json: { errors: [{ message: 'Too many requests' }] },
+      })
+    }
+    return route.fallback()
+  })
+  await page.goto('/xs/examples')
+  await page.locator('.iris-file').first().click()
+  await page.keyboard.press('Meta+a')
+  const dialog = await chooseAction(page, 'move to end')
+  await dialog.getByRole('button', { name: 'move to end' }).click()
+  await expect(dialog).toContainText('1 failed, 3 not run')
+  expect(ids).toEqual(['10'])
+})
+
+test('drag from the gutter auto-scrolls into unmounted rows and keeps the original anchor', async ({
+  page,
+}) => {
+  await mockAtlas(page, 100, 100)
+  await page.setViewportSize({ width: 1100, height: 770 })
+  await page.goto('/xs')
+  const tile = page.locator('.iris-file').first()
+  const rect = (await tile.boundingBox())!
+  await page.mouse.move(rect.x + rect.width + 5, rect.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(rect.x + rect.width + 30, 765, { steps: 4 })
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(820)
+  await page.mouse.up()
+  await expect(page.locator('.selection-box')).toHaveCount(0)
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect(
+    page.locator('.grid-tile[data-index="1"] .iris-file')
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    page.locator('.grid-tile[data-index="0"] .iris-file')
+  ).toHaveAttribute('aria-pressed', 'false')
+  await expect(
+    page.locator('.grid-tile[data-index="5"] .iris-file')
+  ).toHaveAttribute('aria-pressed', 'true')
+})
+
+test.describe('touch selection', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 680 } })
+  test('bulk adds selected contents in grid order on a phone', async ({
+    page,
+  }) => {
+    const calls = await mockAtlas(page, 4, 3)
+    await page.goto('/xs/examples')
+    const tiles = page.locator('.iris-file')
+    await tiles.first().tap()
+    await tiles.nth(1).tap()
+    await expect(page.getByText('2 selected')).toBeVisible()
+    const bar = page.locator('.selection-bar')
+    expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true
+    )
+    const dialog = await chooseAction(page, 'add to collection')
+    await dialog.getByRole('button', { name: 'Collection 1' }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(calls('AddEntityFromContentToCollectionMutation')).toEqual(
+      ['11', '10'].map((contentId) => ({ id: '2', contentId }))
+    )
+  })
+})

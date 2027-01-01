@@ -1,13 +1,7 @@
 import { Button, Skeleton } from '@auspices/iris'
-import { useApolloClient, useQuery } from '@apollo/client'
+import { useQuery } from '@apollo/client'
 import { gql } from 'graphql-tag'
-import {
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { VirtuosoGridHandle } from 'react-virtuoso'
 import { VirtualGrid, type TileLocation } from './VirtualGrid'
@@ -47,11 +41,6 @@ export function VirtualCollections({
   const grid = useRef<VirtuosoGridHandle>(null)
   const container = useRef<HTMLDivElement>(null)
   const { getContextualRef } = useContextualRef()
-  const client = useApolloClient()
-  useLayoutEffect(() => {
-    client.cache.evict({ id: 'User:' + userId, fieldName: 'collections' })
-  }, [client, userId])
-
   // The search input keeps focus while the highlighted tile moves across pages.
   const move = useEffectEvent((event: KeyboardEvent) => {
     if (
@@ -99,6 +88,7 @@ export function VirtualCollections({
     <div ref={container} className="grid-section">
       <VirtualGrid
         label="Collections"
+        source={{ kind: 'collections', owner: 'User:' + userId }}
         total={total}
         gridRef={grid}
         legacyPer={LEGACY_PER}

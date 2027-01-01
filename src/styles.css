@@ -343,3 +343,10 @@ body {
 .home:has(.selection-bar) {
   padding-bottom: calc(5rem + env(safe-area-inset-bottom));
 }
+
+.batch-errors {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 50dvh;
+  overflow: auto;
+}

@@ -1110,13 +1110,6 @@ export type FilteredCollectionStubListQueryVariables = Exact<{
 
 export type FilteredCollectionStubListQuery = { __typename?: 'Query', filtered: { __typename?: 'User', id: number, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } }> } };
 
-export type LocusCollectionsQueryVariables = Exact<{
-  query: Scalars['String'];
-}>;
-
-
-export type LocusCollectionsQuery = { __typename?: 'Query', filtered: { __typename?: 'User', id: number, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string }> } };
-
 export type PublishCollectionMutationVariables = Exact<{
   id: Scalars['ID'];
   regenerate?: InputMaybe<Scalars['Boolean']>;
@@ -1154,6 +1147,38 @@ export type CollectionTilesQueryVariables = Exact<{
 
 
 export type CollectionTilesQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collections: Array<{ __typename: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number }, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> }> } };
+
+export type LocusCollectionsQueryVariables = Exact<{
+  query: Scalars['String'];
+}>;
+
+
+export type LocusCollectionsQuery = { __typename?: 'Query', filtered: { __typename?: 'User', id: number, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string }> } };
+
+export type SelectedCollectionsQueryVariables = Exact<{
+  page: Scalars['Int'];
+  per: Scalars['Int'];
+}>;
+
+
+export type SelectedCollectionsQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, counts: { __typename?: 'UserCounts', collections: number }, collections: Array<{ __typename?: 'Collection', id: number, title: string, key?: string | null }> } };
+
+export type SelectedContentsQueryVariables = Exact<{
+  id: Scalars['ID'];
+  page: Scalars['Int'];
+  per: Scalars['Int'];
+}>;
+
+
+export type SelectedContentsQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collection: { __typename?: 'Collection', id: number, counts: { __typename?: 'CollectionCounts', contents: number }, contents: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment' } | { __typename: 'Collection', id: number } | { __typename: 'Image' } | { __typename: 'Link' } | { __typename: 'Text' } }> } } };
+
+export type SelectedHomeQueryVariables = Exact<{
+  page: Scalars['Int'];
+  per: Scalars['Int'];
+}>;
+
+
+export type SelectedHomeQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, counts: { __typename?: 'UserCounts', contents: number }, contents: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment' } | { __typename: 'Collection', id: number } | { __typename: 'Image' } | { __typename: 'Link' } | { __typename: 'Text' } }> } };
 
 export type AddEntityToCollectionMutationVariables = Exact<{
   id: Scalars['ID'];
