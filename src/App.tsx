@@ -1,8 +1,5 @@
-import React from 'react'
 import { ApolloProvider } from '@apollo/client'
 import { BrowserRouter } from 'react-router-dom'
-import { ThemeProvider } from 'styled-components'
-import { ThemerProvider, useThemer } from '@auspices/eos'
 import {
   ContextualRefsProvider,
   PaginationProvider,
@@ -15,23 +12,7 @@ import { Locus, LocusProvider } from './components/Locus'
 
 const client = initClient()
 
-const App = () => {
-  const { theme } = useThemer()
-
-  return (
-    <ThemeProvider theme={theme}>
-      <RefetchProvider>
-        <Toaster>
-          <Routes />
-
-          <Locus />
-        </Toaster>
-      </RefetchProvider>
-    </ThemeProvider>
-  )
-}
-
-const init = () => {
+export default function App() {
   return (
     <BrowserRouter
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
@@ -40,9 +21,12 @@ const init = () => {
         <ContextualRefsProvider>
           <PaginationProvider>
             <LocusProvider>
-              <ThemerProvider>
-                <App />
-              </ThemerProvider>
+              <RefetchProvider>
+                <Toaster>
+                  <Routes />
+                  <Locus />
+                </Toaster>
+              </RefetchProvider>
             </LocusProvider>
           </PaginationProvider>
         </ContextualRefsProvider>
@@ -50,5 +34,3 @@ const init = () => {
     </BrowserRouter>
   )
 }
-
-export default init

@@ -1,13 +1,10 @@
-import { useToast } from '@auspices/iris'
-import React, { useCallback, useEffect, useState } from 'react'
+import { Button, ClearableInput, Joined, useToast } from '@auspices/iris'
+import { useState, useEffect } from 'react'
+import { FilesUploader } from './FilesUploader'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { Box, Button, ClearableInput, Loading } from '@auspices/eos'
 import { useContextualRef, useHrefs, usePagination, useRefetch } from '../hooks'
 import { errorMessage } from '../util/errors'
-import { Form, FormProps } from './Form'
-import { FileDropzone } from './FileDropzone'
-import { FileUploadButton } from './FileUploadButton'
 import { useNavigate } from 'react-router'
 import {
   AddToCollectionMutation,
@@ -35,205 +32,103 @@ const ADD_TO_COLLECTION_MUTATION = gql`
   }
 `
 
-enum Mode {
-  Resting,
-  Adding,
-  Error,
-}
-
-type AddToCollectionProps = FormProps & {
-  id: number
-}
-
-export const AddToCollection: React.FC<AddToCollectionProps> = ({
-  id,
-  ...rest
-}) => {
+export function AddToCollection({ id }: { id: number }) {
   const hrefs = useHrefs()
   const navigate = useNavigate()
-
   const { refetch } = useRefetch()
   const { page, per, encode } = usePagination()
   const { toast } = useToast()
-  const [addToCollection] = useMutation<
+  const { setContextualRef } = useContextualRef()
+  const [add, { loading }] = useMutation<
     AddToCollectionMutation,
     AddToCollectionMutationVariables
   >(ADD_TO_COLLECTION_MUTATION)
-  const [mode, setMode] = useState(Mode.Resting)
   const [value, setValue] = useState('')
-  const [inputKey, setInputKey] = useState(new Date().getTime())
-  const [goToContent, setGoToContent] = useState(false)
-
-  const { setContextualRef } = useContextualRef()
-
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Meta') setGoToContent(true)
-  }
-
-  const handleKeyUp = (event: KeyboardEvent) => {
-    if (event.key === 'Meta') setGoToContent(false)
-  }
-
+  const [go, setGo] = useState(false)
   useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown)
-    window.addEventListener('keyup', handleKeyUp)
+    function modifier(event: KeyboardEvent) {
+      setGo(event.metaKey)
+    }
+    function clear() {
+      setGo(false)
+    }
+    window.addEventListener('keydown', modifier)
+    window.addEventListener('keyup', modifier)
+    window.addEventListener('blur', clear)
     return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      window.removeEventListener('keyup', handleKeyUp)
+      window.removeEventListener('keydown', modifier)
+      window.removeEventListener('keyup', modifier)
+      window.removeEventListener('blur', clear)
     }
   }, [])
 
-  const addInput = useCallback(async () => {
-    setMode(Mode.Adding)
+  async function refresh() {
+    if (page !== 1) navigate({ search: encode({ page: 1, per }) })
+    else await refetch()
+  }
 
+  async function addInput(open: boolean) {
+    if (loading || !value.trim()) return
     try {
-      const { data } = await addToCollection({
-        variables: { id: String(id), value },
-      })
-
-      toast({ title: 'added successfully' })
-      setMode(Mode.Resting)
+      const { data } = await add({ variables: { id: String(id), value } })
+      const content = data?.addToCollection?.content
+      if (!content) throw new Error('Unable to add content')
       setValue('')
-      setInputKey(new Date().getTime())
-
-      if (goToContent) {
-        navigate(hrefs.content(data?.addToCollection?.content.id!))
-        return
-      }
-
-      refetch()
-
-      if (page !== 1) {
-        navigate({ search: encode({ page: 1, per }) })
-      }
-    } catch (err) {
-      toast({ tone: 'error', title: errorMessage(err) })
-      setMode(Mode.Error)
+      toast({ title: 'added successfully' })
+      if (open) navigate(hrefs.content(content.id))
+      else await refresh()
+    } catch (error) {
+      toast({ tone: 'error', title: errorMessage(error) })
     }
-  }, [
-    addToCollection,
-    encode,
-    goToContent,
-    navigate,
-    hrefs,
-    id,
-    page,
-    per,
-    refetch,
-    toast,
-    value,
-  ])
+  }
 
-  const handleSubmit = useCallback(
-    async (event: React.FormEvent<HTMLFormElement>) => {
-      event.preventDefault()
-      addInput()
-    },
-    [addInput]
-  )
-
-  const handleChange = useCallback((value: string) => setValue(value), [])
-
-  const handleUpload = useCallback(
-    async ({ url, file }: { url: string; file: File }) => {
-      toast({ title: 'processing upload...' })
-
-      const payload = {
-        url,
-        fileName: file.name,
-        fileContentType: file.type,
-        fileContentLength: file.size,
-      }
-
-      const upload = file.type.startsWith('image/')
-        ? { image: payload }
-        : { attachment: payload }
-
-      try {
-        await addToCollection({
-          variables: {
-            id: String(id),
-            ...upload,
-          },
-        })
-
-        toast({ title: 'added successfully' })
-        refetch()
-      } catch (err) {
-        toast({ tone: 'error', title: errorMessage(err) })
-      }
-    },
-    [addToCollection, id, refetch, toast]
-  )
-
-  const handleComplete = useCallback(() => {
-    setInputKey(new Date().getTime())
-  }, [])
+  async function addFile({ file, url }: { file: File; url: string }) {
+    const payload = {
+      url,
+      fileName: file.name,
+      fileContentType: file.type,
+      fileContentLength: file.size,
+    }
+    const upload = file.type.startsWith('image/')
+      ? { image: payload }
+      : { attachment: payload }
+    const { data } = await add({ variables: { id: String(id), ...upload } })
+    if (!data?.addToCollection?.content) throw new Error('Unable to add file')
+  }
 
   return (
-    <>
-      <FileDropzone
-        key={inputKey}
-        onUpload={handleUpload}
-        onComplete={handleComplete}
-      />
-
-      <Box position="relative" flex={1} {...rest}>
-        <Form alignItems="stretch" onSubmit={handleSubmit}>
-          <Loading
-            px={0}
-            py={0}
-            borderWidth={0}
-            flex={1}
-            loading={mode === Mode.Adding}
-          >
-            <ClearableInput
-              ref={setContextualRef('collectionInput')}
-              key={inputKey}
-              borderWidth={0}
-              flex={1}
-              placeholder="add to this collection"
-              onChange={handleChange}
-              onKeyDown={(event) => {
-                // <Meta> supresses the form submission by default.
-                // Force it on <Enter>.
-                if (event.key === 'Enter' && value !== '') {
-                  addInput()
-                }
-              }}
-              disabled={mode === Mode.Adding}
-              required
-              autoFocus={AUTOFOCUS}
-              title=""
-              autoComplete="off"
-            />
-          </Loading>
-
-          {value !== '' && (
-            <Button
-              borderWidth={0}
-              borderLeft="1px solid"
-              type="submit"
-              disabled={mode === Mode.Adding}
-              title="or press <enter>"
-            >
-              {
-                {
-                  [Mode.Resting]: goToContent ? 'add + go' : 'add',
-                  [Mode.Adding]: 'add',
-                  [Mode.Error]: 'error',
-                }[mode]
-              }
-            </Button>
-          )}
-
-          <FileUploadButton
-            key={inputKey}
-            onUpload={handleUpload}
-            onComplete={handleComplete}
-          />
-        </Form>
-      </Box>
-    </>
+    <form
+      className="grow"
+      onSubmit={(event) => {
+        event.preventDefault()
+        addInput(go)
+      }}
+    >
+      <Joined>
+        <ClearableInput
+          ref={setContextualRef('collectionInput')}
+          placeholder="add to this collection"
+          aria-label="Add to this collection"
+          value={value}
+          onValueChange={setValue}
+          autoComplete="off"
+          autoFocus={AUTOFOCUS}
+          readOnly={loading}
+          required
+          onKeyDown={(event) => {
+            if (event.metaKey && event.key === 'Enter') {
+              event.preventDefault()
+              addInput(true)
+            }
+          }}
+        />
+        {value !== '' && (
+          <Button type="submit" disabled={loading}>
+            {go ? 'add + go' : 'add'}
+          </Button>
+        )}
+        <FilesUploader onUpload={addFile} onComplete={refresh} />
+      </Joined>
+    </form>
   )
 }

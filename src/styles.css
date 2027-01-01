@@ -244,3 +244,8 @@ body {
   resize: vertical;
   min-height: 12rem;
 }
+
+.uploads {
+  max-height: 80dvh;
+  overflow-y: auto;
+}
