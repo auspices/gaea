@@ -155,6 +155,10 @@ test('login errors keep the action beside the message and preserve the return UR
   const message = page.getByRole('alert')
   const login = page.getByRole('link', { name: 'login' })
   await expect(message).toHaveText('log in to continue')
+  await expect(message).toHaveCSS(
+    'border-color',
+    await message.evaluate((node) => getComputedStyle(node).color)
+  )
   await expect(login).toHaveAttribute(
     'href',
     '/login?redirectTo=%2Fxs%2Fexamples%3Findex%3D7'

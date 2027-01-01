@@ -1,4 +1,4 @@
-import { ButtonLink, Joined, Cell } from '@auspices/iris'
+import { ButtonLink, Joined, Cell, Notice } from '@auspices/iris'
 import React from 'react'
 import { errorMessage, GraphQLError } from '../util/errors'
 import { useLocation } from 'react-router-dom'
@@ -31,9 +31,9 @@ export const ErrorFallback: React.FC<ErrorFallbackProps> = ({
 
       <Joined direction="vertical" className="page-error">
         <Joined>
-          <Cell role="alert" className="error-message grow">
+          <Notice role="alert" className="error-message grow">
             {requireLogin ? 'log in to continue' : errorMessage(error)}
-          </Cell>
+          </Notice>
           <ButtonLink href={destination}>
             {requireLogin ? 'login' : 'go home'}
           </ButtonLink>

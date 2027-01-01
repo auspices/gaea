@@ -56,7 +56,8 @@ body {
   color: var(--iris-accent);
 }
 .error-message {
-  color: var(--iris-danger);
+  /* Keep the alert border above the shared edges of adjoining cells. */
+  z-index: 1;
   overflow-wrap: anywhere;
 }
 .page-error .iris-button {
