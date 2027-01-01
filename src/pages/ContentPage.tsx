@@ -1,8 +1,9 @@
+import { Joined, Button, Truncate, LoadingCell, Icon } from '@auspices/iris'
 import React, { useCallback, useEffect } from 'react'
 import { gql } from 'graphql-tag'
 import { useQuery } from '@apollo/client'
-import { Link, useNavigate } from 'react-router-dom'
-import { Box, Button, Caret, Loading, Stack } from '@auspices/eos'
+import { useNavigate } from 'react-router-dom'
+import { NavButton } from '../components/NavButton'
 import { useHrefs } from '../hooks/useHrefs'
 import { BottomNav } from '../components/BottomNav'
 import {
@@ -85,6 +86,7 @@ export const ContentPage: React.FC = () => {
       } = data
 
       switch (key) {
+        case 'Escape':
         case 'ArrowUp':
           navigate(hrefs.collection(collection.slug))
           break
@@ -109,7 +111,7 @@ export const ContentPage: React.FC = () => {
   }
 
   if (loading || !data) {
-    return <Loading />
+    return <LoadingCell />
   }
 
   const {
@@ -126,76 +128,60 @@ export const ContentPage: React.FC = () => {
         {[entity.name, collection.title, username, 'auspices'].join(' / ')}
       </title>
 
-      <Stack flex="1">
-        <Stack direction={['vertical', 'vertical', 'horizontal']}>
-          <Stack direction="horizontal">
-            <Button as={Link} to={hrefs.collections()}>
-              <Caret direction="left" mr={3} />
-              {username}
-            </Button>
-
-            <Button flex="1" as={Link} to={hrefs.collection(collection.slug)}>
-              <Caret direction="left" mr={3} />
-              {collection.title}
-            </Button>
-          </Stack>
-
+      <Joined direction="vertical" className="grow">
+        <Joined direction="responsive">
+          <Joined className="grow">
+            <NavButton to={hrefs.collections()}>
+              <Icon name="left" />
+              <Truncate>{username}</Truncate>
+            </NavButton>
+            <NavButton className="grow" to={hrefs.collection(collection.slug)}>
+              <Icon name="left" />
+              <Truncate>{collection.title}</Truncate>
+            </NavButton>
+          </Joined>
           <ContentEntityHeader entity={entity} />
-        </Stack>
-
-        <ContentSettings content={content} />
-
-        <Box
-          display="flex"
-          width="100%"
-          alignItems="center"
-          justifyContent="center"
-          flexDirection="column"
-          flex={1}
-        >
-          <ContentEntity entity={entity} />
-        </Box>
-
+        </Joined>
+        <ContentSettings key={content.id} content={content} />
+        <div className="detail grow">
+          <ContentEntity key={content.id} entity={entity} />
+        </div>
         {(content.previous || content.next) && (
           <BottomNav>
-            <Stack direction={['vertical', 'vertical', 'horizontal']}>
-              <Stack direction="horizontal" flex="1">
-                {content.previous ? (
-                  <Button
-                    flex="1"
-                    as={Link}
-                    to={hrefs.content(content.previous.id)}
-                  >
-                    ←
-                  </Button>
-                ) : (
-                  <Button flex="1" disabled>
-                    ←
-                  </Button>
-                )}
-
-                {content.next ? (
-                  <Button
-                    flex="1"
-                    as={Link}
-                    to={hrefs.content(content.next.id)}
-                  >
-                    →
-                  </Button>
-                ) : (
-                  <Button flex="1" disabled>
-                    →
-                  </Button>
-                )}
-              </Stack>
-
+            <Joined>
+              {content.previous ? (
+                <NavButton
+                  className="grow"
+                  aria-label="Previous"
+                  to={hrefs.content(content.previous.id)}
+                >
+                  ←
+                </NavButton>
+              ) : (
+                <Button className="grow" aria-label="Previous" disabled>
+                  ←
+                </Button>
+              )}
+              {content.next ? (
+                <NavButton
+                  className="grow"
+                  aria-label="Next"
+                  to={hrefs.content(content.next.id)}
+                >
+                  →
+                </NavButton>
+              ) : (
+                <Button className="grow" aria-label="Next" disabled>
+                  →
+                </Button>
+              )}
               <SampleCollectionContent id={collection.slug}>
                 random
               </SampleCollectionContent>
-            </Stack>
+            </Joined>
           </BottomNav>
         )}
-      </Stack>
+      </Joined>
     </>
   )
 }

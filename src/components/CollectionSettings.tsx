@@ -1,10 +1,8 @@
-import { useToast } from '@auspices/iris'
-import React, { useCallback } from 'react'
+import React from 'react'
 import { useMutation } from '@apollo/client'
-import { useDebouncedCallback } from 'use-debounce'
+import { MetadataEditor } from './MetadataEditor'
 import { gql } from 'graphql-tag'
-import { KeyValueEditor, StackProps, toSchema } from '@auspices/eos'
-import { errorMessage } from '../util/errors'
+
 import {
   CollectionSettingsFragment,
   CollectionSettingsMutation,
@@ -36,45 +34,24 @@ export const COLLECTION_SETTINGS_MUTATION = gql`
   ${COLLECTION_SETTINGS_FRAGMENT}
 `
 
-export type CollectionSettingsProps = StackProps & {
+export type CollectionSettingsProps = {
   collection: CollectionSettingsFragment
 }
 
 export const CollectionSettings: React.FC<CollectionSettingsProps> = ({
   collection,
-  ...rest
 }) => {
-  const { toast } = useToast()
   const [updateCollection] = useMutation<
     CollectionSettingsMutation,
     CollectionSettingsMutationVariables
   >(COLLECTION_SETTINGS_MUTATION)
 
-  const handleChange = useCallback(
-    async (data: Record<string, string>) => {
-      try {
-        await updateCollection({
-          variables: {
-            id: `${collection.id}`,
-            metadata: JSON.stringify(data),
-          },
-        })
-        toast({ title: 'saved' })
-      } catch (err) {
-        toast({ tone: 'error', title: errorMessage(err) })
-      }
-    },
-    [collection.id, toast, updateCollection]
-  )
-
-  const debouncedHandleChange = useDebouncedCallback(handleChange, 500)
-
   return (
-    <KeyValueEditor
-      schema={toSchema(collection.metadata)}
-      data={collection.metadata}
-      onChange={debouncedHandleChange}
-      {...rest}
+    <MetadataEditor
+      metadata={collection.metadata}
+      save={(metadata) =>
+        updateCollection({ variables: { id: String(collection.id), metadata } })
+      }
     />
   )
 }

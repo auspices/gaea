@@ -1,6 +1,6 @@
+import { Truncate, Placeholder } from '@auspices/iris'
 import React from 'react'
 import { gql } from 'graphql-tag'
-import { Box, BoxProps, EmptyFrame, Truncate } from '@auspices/eos'
 import { ContentEntityLinkFragment } from '../../../generated/graphql'
 
 export const CONTENT_ENTITY_LINK_FRAGMENT = gql`
@@ -10,34 +10,22 @@ export const CONTENT_ENTITY_LINK_FRAGMENT = gql`
   }
 `
 
-type ContentEntityLinkProps = BoxProps & {
+type ContentEntityLinkProps = {
   link: ContentEntityLinkFragment
 }
 
 export const ContentEntityLink: React.FC<ContentEntityLinkProps> = ({
   link,
-  ...rest
 }) => {
   return (
-    <Box
-      as="a"
+    <a
+      className="detail-link external"
       href={link.url}
-      display="flex"
-      flexDirection="column"
-      width="100%"
-      height="100%"
-      flex={1}
-      border="1px solid"
-      borderColor="external"
-      color="external"
+      rel="noreferrer"
       target="_blank"
-      {...rest}
     >
-      <Box borderBottom="1px solid" borderColor="external" px={4} py={3}>
-        <Truncate>open &lt;{link.url}&gt; in new tab</Truncate>
-      </Box>
-
-      <EmptyFrame width="100%" height="100%" flex="1" color="external" />
-    </Box>
+      <Truncate>open &lt;{link.url}&gt; in new tab</Truncate>
+      <Placeholder className="grow" />
+    </a>
   )
 }

@@ -1,6 +1,6 @@
+import { Image } from '@auspices/iris'
 import React from 'react'
 import { gql } from 'graphql-tag'
-import { Box, ResponsiveImage } from '@auspices/eos'
 import { ContentEntityImageFragment } from '../../../generated/graphql'
 
 export const CONTENT_ENTITY_IMAGE_FRAGMENT = gql`
@@ -30,28 +30,16 @@ type ContentEntityImageProps = {
 
 export const ContentEntityImage: React.FC<ContentEntityImageProps> = ({
   image,
-  ...rest
 }) => {
   return (
-    <Box
-      mt="1px"
-      flex="1"
-      display="flex"
-      width="100%"
-      alignItems={['flex-start', 'flex-start', 'center']}
-      justifyContent="center"
-      {...rest}
-    >
-      <ResponsiveImage
-        indicator
-        placeholder={image.placeholder.urls.src}
-        srcs={[image.resized.urls._1x, image.resized.urls._2x]}
-        alt={image.title}
-        aspectWidth={image.resized.width}
-        aspectHeight={image.resized.height}
-        maxWidth={image.resized.width}
-        maxHeight={image.resized.height}
-      />
-    </Box>
+    <Image
+      src={image.resized.urls._1x}
+      srcSet={image.resized.urls._2x + ' 2x'}
+      placeholder={image.placeholder.urls.src}
+      width={image.resized.width}
+      height={image.resized.height}
+      alt={image.title ?? ''}
+      indicator
+    />
   )
 }

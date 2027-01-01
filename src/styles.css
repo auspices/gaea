@@ -214,3 +214,33 @@ body {
 .miniatures > :not([data-type='Image']) > span {
   background: currentColor;
 }
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--iris-py);
+}
+.detail-link {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+  border: 1px solid;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.detail-link:not(.collection-preview) > :first-child {
+  padding: var(--iris-py) var(--iris-px);
+}
+.detail-link.collection-preview {
+  color: var(--iris-primary);
+}
+.external {
+  color: var(--external);
+}
+.text-editor {
+  resize: vertical;
+  min-height: 12rem;
+}
