@@ -118,7 +118,7 @@ export function GridActions({ clear, refresh, ...selection }: Props) {
           aria-label="Selection"
         >
           <Cell role="status">{selected.size} selected</Cell>
-          <Menu>
+          <Menu modal={false}>
             <MenuTrigger asChild>
               <Button>
                 actions <Icon name="down" />
@@ -132,7 +132,6 @@ export function GridActions({ clear, refresh, ...selection }: Props) {
               ))}
             </MenuContent>
           </Menu>
-          <Button onClick={clear}>clear</Button>
         </Joined>
       )}
       <Dialog

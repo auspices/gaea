@@ -482,10 +482,16 @@ test('command palette search navigates to a collection', async ({ page }) => {
   await page.goto('/xs')
   await expect(page.locator('.iris-file-name')).toHaveText('Examples')
   await page.keyboard.press('Meta+k')
-  await page.getByPlaceholder('type a command, search...').fill('exam')
+  const input = page.getByPlaceholder('type a command, search...')
+  await expect(input).toBeFocused()
+  const dialog = page.getByRole('dialog', { name: 'Commands' })
+  const top = (await dialog.boundingBox())!.y
+  expect(top).toBeCloseTo(page.viewportSize()!.height / 4, 0)
+  expect((await input.boundingBox())!.y).toEqual(top)
+  await input.fill('exam')
   const result = page.getByRole('dialog').getByText('Examples')
   await expect(result).toBeVisible()
-  const input = page.getByPlaceholder('type a command, search...')
+  expect((await input.boundingBox())!.y).toEqual(top)
   await input.fill('missing')
   await expect(result).toHaveCount(0)
   await input.fill('exam')
@@ -861,6 +867,28 @@ for (const path of ['/xs', '/xs/examples']) {
     expect(await selected()).toEqual([])
   })
 }
+
+test('toggling the actions menu keeps the selected files', async ({ page }) => {
+  await mockAtlas(page)
+  await page.goto('/xs/examples')
+  const tiles = page.locator('.iris-file')
+  await tiles.first().click()
+  await tiles.nth(1).click({ modifiers: ['Shift'] })
+  const bar = page.getByRole('group', { name: 'Selection', exact: true })
+  const trigger = bar.getByRole('button', { name: 'actions' })
+  await expect(bar.getByRole('button')).toHaveCount(1)
+  await trigger.click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await trigger.click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(page.locator('.iris-file[aria-pressed=true]')).toHaveCount(2)
+  await trigger.click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(bar).toContainText('2 selected')
+  await page.mouse.click(2, 2)
+  await expect(bar).toHaveCount(0)
+})
 
 async function chooseAction(page: Page, action: string) {
   await page

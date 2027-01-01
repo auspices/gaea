@@ -117,9 +117,16 @@ body {
   text-align: left;
 }
 .locus {
+  top: 25svh;
+  transform: translateX(-50%);
   width: min(44rem, 96vw);
   max-height: 70dvh;
   overflow: auto;
+}
+.locus .iris-clearable {
+  position: sticky;
+  top: 0;
+  z-index: 2;
 }
 .grow > .iris-joined > .iris-clearable {
   flex: 1;
