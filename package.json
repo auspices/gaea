@@ -5,6 +5,7 @@
   "dependencies": {
     "@apollo/client": "3.14.0",
     "@auspices/iris": "0.2.0",
+    "@phosphor-icons/react": "2.1.10",
     "fuse.js": "6.6.2",
     "graphql": "16.11.0",
     "graphql-tag": "2.12.6",

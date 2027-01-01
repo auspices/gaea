@@ -161,6 +161,39 @@ test('mobile grid and removal confirmation', async ({ page }) => {
   await expect(page.locator('.iris-file-name')).toHaveText(['Second'])
 })
 
+test('item header keeps shuffle and both arrows beside the title', async ({
+  page,
+}) => {
+  const calls = await mockAtlas(page)
+  await page.goto('/x/10')
+  const random = page.getByRole('button', { name: 'random' })
+  const previous = page.getByLabel('Previous', { exact: true })
+  const next = page.getByLabel('Next', { exact: true })
+  await expect(random.locator('svg')).toBeVisible()
+  await expect(previous).toBeDisabled()
+  for (const width of [1100, 320]) {
+    await page.setViewportSize({ width, height: 720 })
+    const title = page.getByRole('button', { name: 'First', exact: true })
+    const row = await Promise.all(
+      [title, random, previous, next].map((control) => control.boundingBox())
+    )
+    for (const [i, rect] of row.entries()) {
+      expect(rect!.y).toBeCloseTo(row[0]!.y, 0)
+      if (i) expect(rect!.x).toBeGreaterThan(row[i - 1]!.x)
+    }
+    expect(row[3]!.x + row[3]!.width).toBeLessThanOrEqual(width)
+  }
+  await next.click()
+  await expect(next).toBeDisabled()
+  await previous.click()
+  await expect(previous).toBeDisabled()
+  await next.click()
+  await expect(next).toBeDisabled()
+  await random.click()
+  await expect(page).toHaveURL('/x/10')
+  expect(calls('SampleCollectionContentQuery')).toEqual([{ id: 'examples' }])
+})
+
 test('leaving an edited item saves the correct text and resets the editor', async ({
   page,
 }) => {

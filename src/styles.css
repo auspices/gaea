@@ -235,6 +235,10 @@ body {
   background: currentColor;
 }
 
+.detail-nav svg,
+.detail-actions {
+  flex-shrink: 0;
+}
 .detail {
   display: flex;
   flex-direction: column;

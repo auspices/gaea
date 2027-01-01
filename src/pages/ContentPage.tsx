@@ -5,7 +5,7 @@ import { useQuery } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
 import { NavButton } from '../components/NavButton'
 import { useHrefs } from '../hooks/useHrefs'
-import { BottomNav } from '../components/BottomNav'
+import { ShuffleAngularIcon } from '@phosphor-icons/react/dist/csr/ShuffleAngular'
 import {
   CONTENT_ENTITY_FRAGMENT,
   ContentEntity,
@@ -126,6 +126,26 @@ export const ContentPage: React.FC = () => {
     },
   } = data
 
+  function neighbor(item: typeof content.next, direction: 'Previous' | 'Next') {
+    const previous = direction === 'Previous'
+    const arrow = previous ? '←' : '→'
+    if (!item)
+      return (
+        <Button aria-label={direction} disabled>
+          {arrow}
+        </Button>
+      )
+    return (
+      <NavButton
+        aria-label={direction}
+        aria-keyshortcuts={previous ? 'ArrowLeft' : 'ArrowRight'}
+        to={hrefs.content(item.id)}
+      >
+        {arrow}
+      </NavButton>
+    )
+  }
+
   return (
     <>
       <title>
@@ -133,7 +153,7 @@ export const ContentPage: React.FC = () => {
       </title>
 
       <Joined direction="vertical" className="grow">
-        <Joined direction="responsive">
+        <Joined direction="responsive" className="detail-nav">
           <Joined className="grow">
             <NavButton to={hrefs.collections()}>
               <Icon name="left" />
@@ -148,50 +168,28 @@ export const ContentPage: React.FC = () => {
               <Truncate>{collection.title}</Truncate>
             </NavButton>
           </Joined>
-          <ContentEntityHeader entity={entity} />
+          <Joined className="grow">
+            <ContentEntityHeader entity={entity} />
+            {(content.previous || content.next) && (
+              <Joined className="detail-actions">
+                <Button
+                  aria-label="random"
+                  title="Random"
+                  disabled={sampling}
+                  onClick={() => openRandom(collection.slug)}
+                >
+                  <ShuffleAngularIcon weight="light" aria-hidden="true" />
+                </Button>
+                {neighbor(content.previous, 'Previous')}
+                {neighbor(content.next, 'Next')}
+              </Joined>
+            )}
+          </Joined>
         </Joined>
         <ContentSettings key={content.id} content={content} />
         <div className="detail grow">
           <ContentEntity key={content.id} entity={entity} />
         </div>
-        {(content.previous || content.next) && (
-          <BottomNav>
-            <Joined>
-              {content.previous ? (
-                <NavButton
-                  className="grow"
-                  aria-label="Previous"
-                  to={hrefs.content(content.previous.id)}
-                >
-                  ←
-                </NavButton>
-              ) : (
-                <Button className="grow" aria-label="Previous" disabled>
-                  ←
-                </Button>
-              )}
-              {content.next ? (
-                <NavButton
-                  className="grow"
-                  aria-label="Next"
-                  to={hrefs.content(content.next.id)}
-                >
-                  →
-                </NavButton>
-              ) : (
-                <Button className="grow" aria-label="Next" disabled>
-                  →
-                </Button>
-              )}
-              <Button
-                disabled={sampling}
-                onClick={() => openRandom(collection.slug)}
-              >
-                random
-              </Button>
-            </Joined>
-          </BottomNav>
-        )}
       </Joined>
     </>
   )
