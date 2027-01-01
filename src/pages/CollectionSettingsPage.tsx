@@ -8,7 +8,6 @@ import {
   LoadingCell,
   Stack,
   TextField,
-  Tooltip,
   useToast,
 } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
@@ -25,8 +24,7 @@ import {
   UpadateCollectionSettingsMutation,
 } from '../generated/graphql'
 import { BottomNav } from '../components/BottomNav'
-import { UnpublishCollectionButton } from '../components/UnpublishCollection'
-import { PublishCollectionButton } from '../components/PublishCollection'
+import { PublishingButtons } from '../components/PublishCollection'
 
 export const UPDATE_COLLECTION_SETTINGS_MUTATION = gql`
   mutation UpadateCollectionSettingsMutation($id: ID!, $title: String) {
@@ -175,18 +173,15 @@ export const CollectionSettingsPage: React.FC = () => {
               >
                 open graphql endpoint in glyph
               </ButtonLink>
-              <Tooltip content="Unpublishing disables the endpoint. Publishing again creates a new key.">
-                <UnpublishCollectionButton id={collection.id} />
-              </Tooltip>
-              <Tooltip content="Regenerating the key breaks integrations that use the current key.">
-                <PublishCollectionButton id={collection.id} regenerate />
-              </Tooltip>
+              <PublishingButtons
+                key={collection.key}
+                id={collection.id}
+                published
+              />
             </Joined>
           </Joined>
         ) : (
-          <Tooltip content="Publishing exposes a public GraphQL endpoint.">
-            <PublishCollectionButton id={collection.id} />
-          </Tooltip>
+          <PublishingButtons id={collection.id} published={false} />
         )}
         <BottomNav>
           <DeleteCollection id={id} confirmation={collection.title} />

@@ -57,6 +57,12 @@ body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+@media (max-width: 47.999em) {
+  .account-theme > .iris-joined > button {
+    flex: 1;
+  }
+}
+
 .bottom-nav {
   position: sticky;
   bottom: calc(var(--inset) + env(safe-area-inset-bottom));
@@ -155,7 +161,13 @@ body {
   text-align: left;
 }
 
-.text-preview,
+.text-preview > span {
+  flex: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.text-preview > span,
 .miniatures {
   mask-image: linear-gradient(to top, transparent, black 33%);
 }

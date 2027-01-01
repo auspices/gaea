@@ -89,6 +89,16 @@ async function mockAtlas(page: Page, total = 2, rowCount = 1) {
       removeFromCollection: {
         collection: { id: collection.id, __typename: collection.__typename },
       },
+      publishCollection: {
+        collection: {
+          __typename: 'Collection',
+          id: 1,
+          key: request.variables.regenerate ? 'second-key' : 'first-key',
+        },
+      },
+      unpublishCollection: {
+        collection: { __typename: 'Collection', id: 1, key: null },
+      },
       updateCollection: { collection },
       addToCollection: { collection, content: items[0] },
       updateEntity: {
@@ -114,6 +124,12 @@ test('mobile grid and removal confirmation', async ({ page }) => {
       (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length
     )
   ).toBe(2)
+  const preview = page.locator('.text-preview').first()
+  await expect(preview).toHaveCSS('mask-image', 'none')
+  await expect(preview.locator('span')).toHaveCSS(
+    'mask-image',
+    /linear-gradient/
+  )
   await page.getByLabel('Item actions').first().click()
   await page.getByText('remove text').click()
   expect(calls('RemoveFromCollectionMutation')).toHaveLength(0)
@@ -207,6 +223,10 @@ test('saved theme follows the account setting across reloads', async ({
   await mockAtlas(page)
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/account')
+  await expect(page.getByText('username', { exact: true })).toBeVisible()
+  expect((await page.locator('dt').first().boundingBox())?.height).toBeLessThan(
+    65
+  )
   await page.getByText('Dark', { exact: true }).click()
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
   await page.reload()
@@ -319,4 +339,36 @@ test('removing a tile invalidates cached pages without refetching hidden ones', 
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
   await expect(names.last()).toHaveText('Item 119')
   expect(pages()).toEqual([1, 10, 1, 10])
+})
+
+test('publishing, rotating the key and unpublishing update the visible endpoint', async ({
+  page,
+}) => {
+  const calls = await mockAtlas(page)
+  await page.goto('/xs/examples/settings')
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true })
+  const endpoint = page.getByLabel('GraphQL endpoint')
+  await button('publish').click()
+  await expect(endpoint).toHaveValue(/first-key$/)
+  await button('regenerate key').click()
+  await expect(button('confirm')).toBeVisible()
+  expect(calls('PublishCollectionMutation')).toHaveLength(1)
+  await button('confirm').click()
+  await expect(endpoint).toHaveValue(/second-key$/)
+  await expect(page.getByRole('link', { name: /glyph/ })).toHaveAttribute(
+    'href',
+    /second-key$/
+  )
+  expect(calls('PublishCollectionMutation')).toEqual([
+    { id: '1', regenerate: false },
+    { id: '1', regenerate: true },
+  ])
+  await button('unpublish').click()
+  await expect(button('confirm')).toBeVisible()
+  expect(calls('UnpublishCollectionMutation')).toHaveLength(0)
+  await button('confirm').click()
+  await expect(endpoint).toHaveCount(0)
+  await expect(button('publish')).toBeVisible()
+  expect(calls('UnpublishCollectionMutation')).toEqual([{ id: '1' }])
 })

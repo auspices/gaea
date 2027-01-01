@@ -11,5 +11,9 @@ export function CollectionContentEntityText({
 }: {
   text: CollectionContentEntityTextFragment
 }) {
-  return <span className="preview text-preview">{text.blurb}</span>
+  return (
+    <span className="preview text-preview">
+      <span>{text.blurb}</span>
+    </span>
+  )
 }

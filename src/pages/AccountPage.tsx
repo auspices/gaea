@@ -2,7 +2,7 @@ import { readTheme, saveTheme } from '../util/theme'
 import {
   Icon,
   Cell,
-  TextField,
+  DefinitionList,
   LoadingCell,
   Joined,
   ThemeSwitch,
@@ -48,7 +48,7 @@ export const AccountPage: React.FC = () => {
     <>
       <title>{['account', me.username, 'auspices'].join(' / ')}</title>
 
-      <Joined direction="vertical" className="grow">
+      <Joined direction="vertical">
         <Joined>
           <NavButton to={hrefs.collections()}>
             <Icon name="left" />
@@ -58,10 +58,15 @@ export const AccountPage: React.FC = () => {
           <Cell className="grow">settings</Cell>
         </Joined>
 
-        <TextField label="username" value={me.username} readOnly />
-        <TextField label="email" value={me.email} readOnly />
-        <TextField label="created" value={me.createdAt} readOnly />
-        <Joined>
+        <DefinitionList>
+          <dt>username</dt>
+          <dd>{me.username}</dd>
+          <dt>email</dt>
+          <dd>{me.email}</dd>
+          <dt>created</dt>
+          <dd>{me.createdAt}</dd>
+        </DefinitionList>
+        <Joined direction="responsive" className="account-theme">
           <Cell className="grow">color scheme</Cell>
           <ThemeSwitch
             value={theme}
