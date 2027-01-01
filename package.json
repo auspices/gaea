@@ -32,7 +32,8 @@
     "start:prod": "VITE_GRAPHQL_ENDPOINT=https://atlas.auspic.es/graphql vite",
     "start": "yarn start:prod",
     "test": "yarn lint && yarn typecheck",
-    "gql:codegen": "graphql-codegen --config codegen.yml"
+    "gql:codegen": "graphql-codegen --config codegen.yml",
+    "test:browser": "VITE_GRAPHQL_ENDPOINT=/graphql vite build --mode test --outDir .test-build && playwright test"
   },
   "prettier": {
     "bracketSpacing": true,
@@ -53,6 +54,7 @@
     "@graphql-codegen/introspection": "2.2.3",
     "@graphql-codegen/typescript": "2.8.8",
     "@graphql-codegen/typescript-operations": "2.5.13",
+    "@playwright/test": "1.62.1",
     "@types/node": "24.19.5",
     "@types/qs": "6.14.0",
     "@types/react": "19.3.4",

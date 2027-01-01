@@ -14,7 +14,25 @@ export default defineConfig(({ mode }) => {
     define: {
       'import.meta.env.VITE_GRAPHQL_ENDPOINT': JSON.stringify(endpoint),
     },
-    build: { outDir: 'build' },
+    build: {
+      outDir: 'build',
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react',
+                test: /node_modules\/(react|react-dom|scheduler)\//,
+              },
+              {
+                name: 'graphql',
+                test: /node_modules\/(@apollo|graphql|graphql-tag)\//,
+              },
+            ],
+          },
+        },
+      },
+    },
     server: { port: 3000 },
   }
 })

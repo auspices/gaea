@@ -8,6 +8,9 @@
 
 # testing
 /coverage
+/.test-build
+/test-results
+/playwright-report
 
 # production
 /build
