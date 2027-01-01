@@ -1,9 +1,8 @@
+import { Button, Input, Joined, useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { Helmet } from 'react-helmet'
-import { Box, Button, Input, Stack, useAlerts } from '@auspices/eos'
 import { useHrefs } from '../hooks'
 import { errorMessage } from '../util/errors'
 import {
@@ -55,7 +54,7 @@ export const RegisterPage: React.FC = () => {
     RegisterPageMutationVariables
   >(REGISTER_PAGE_MUTATION)
 
-  const { sendError, sendNotification } = useAlerts()
+  const { toast } = useToast()
   const [state, setState] = useState<{
     secret: string
     username: string
@@ -80,33 +79,32 @@ export const RegisterPage: React.FC = () => {
   const handleSubmit = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault()
-      sendNotification({ body: 'creating account' })
+      toast({ title: 'creating account' })
       setMode(Mode.Loading)
       try {
         const { data } = await register({ variables: state })
         const { jwt } = data!.register!
         localStorage.setItem('jwt', jwt)
-        sendNotification({ body: 'successfully created account' })
+        toast({ title: 'successfully created account' })
         navigate(hrefs.collections())
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
       setMode(Mode.Resting)
     },
-    [navigate, hrefs, register, sendError, sendNotification, state]
+    [navigate, hrefs, register, toast, state]
   )
 
   return (
     <>
-      <Helmet>
-        <title>register</title>
-      </Helmet>
+      <title>register / auspices</title>
 
-      <Box as="form" onSubmit={handleSubmit} width="100%">
-        <Stack>
+      <form onSubmit={handleSubmit}>
+        <Joined direction="vertical">
           <Input
-            flex="1"
+            className="grow"
             placeholder="secret code"
+            aria-label="secret code"
             name="secret"
             onChange={handleChange}
             required
@@ -115,11 +113,13 @@ export const RegisterPage: React.FC = () => {
             autoCapitalize="none"
           />
 
-          <Stack direction={['vertical', 'vertical', 'horizontal']}>
+          <Joined direction="responsive">
             <Input
-              flex="1"
+              className="grow"
               name="username"
+              autoComplete="username"
               placeholder="username"
+              aria-label="username"
               onChange={handleChange}
               required
               autoCorrect="off"
@@ -127,42 +127,51 @@ export const RegisterPage: React.FC = () => {
             />
 
             <Input
-              flex="1"
+              className="grow"
               name="email"
               placeholder="email"
+              aria-label="email"
               type="email"
               onChange={handleChange}
               required
               autoCorrect="off"
               autoCapitalize="none"
             />
-          </Stack>
+          </Joined>
 
-          <Stack direction={['vertical', 'vertical', 'horizontal']}>
+          <Joined direction="responsive">
             <Input
-              flex="1"
+              className="grow"
               name="password"
               placeholder="password"
+              aria-label="password"
               type="password"
+              autoComplete="new-password"
               onChange={handleChange}
               required
             />
 
             <Input
-              flex="1"
+              className="grow"
               name="passwordConfirmation"
               placeholder="confirm password"
+              aria-label="confirm password"
               type="password"
+              autoComplete="new-password"
               onChange={handleChange}
               required
             />
 
-            <Button type="submit" flex="1" disabled={mode === Mode.Loading}>
+            <Button
+              type="submit"
+              className="grow"
+              disabled={mode === Mode.Loading}
+            >
               register
             </Button>
-          </Stack>
-        </Stack>
-      </Box>
+          </Joined>
+        </Joined>
+      </form>
     </>
   )
 }

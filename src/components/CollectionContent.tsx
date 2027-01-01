@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { MouseEventHandler } from 'react'
+import { FileTile, Skeleton } from '@auspices/iris'
 import { gql } from 'graphql-tag'
-import { File } from '@auspices/eos'
 import {
   COLLECTION_CONTENT_ENTITY_FRAGMENT,
   CollectionContentEntity,
@@ -8,6 +8,7 @@ import {
 import { useHrefs } from '../hooks'
 import {
   CollectionContentCollectionFragment,
+  CollectionContentEntityCollectionFragment,
   CollectionContentContentFragment,
 } from '../generated/graphql'
 import { useNavigate } from 'react-router-dom'
@@ -16,8 +17,6 @@ import {
   COLLECTION_CONTENT_CONTEXT_MENU_CONTENT_FRAGMENT,
   CollectionContentContextMenu,
 } from './CollectionContentContextMenu'
-
-export const MAX_WIDTH = 310
 
 export const COLLECTION_CONTENT_COLLECTION_FRAGMENT = gql`
   fragment CollectionContentCollectionFragment on Collection {
@@ -42,10 +41,6 @@ export const COLLECTION_CONTENT_CONTENT_FRAGMENT = gql`
       ... on Link {
         label: toString(length: 35, from: CENTER)
       }
-      ... on Collection {
-        slug
-        label: toString(length: 35, from: CENTER)
-      }
       ... on Attachment {
         label: toString(length: 35, from: CENTER)
       }
@@ -56,96 +51,74 @@ export const COLLECTION_CONTENT_CONTENT_FRAGMENT = gql`
   ${COLLECTION_CONTENT_CONTEXT_MENU_CONTENT_FRAGMENT}
 `
 
-enum Mode {
-  Resting,
-  Active,
-  Open,
-}
-
-type CollectionContentProps = {
-  collection?: CollectionContentCollectionFragment
-  content: CollectionContentContentFragment
-}
-
-export const CollectionContent: React.FC<CollectionContentProps> = ({
-  content,
-  collection,
-  ...rest
-}) => {
-  const [mode, setMode] = useState(Mode.Resting)
-
-  const hrefs = useHrefs()
-  const navigate = useNavigate()
-
-  const href =
-    content.entity.__typename === 'Collection'
-      ? hrefs.collection(content.entity.slug)
-      : hrefs.content(content.id)
-
-  const timer = useRef<ReturnType<typeof setTimeout>>()
-
-  const handleMouseEnter = useCallback(() => {
-    if (mode === Mode.Open) return
-    timer.current && clearTimeout(timer.current)
-    setMode(Mode.Active)
-  }, [mode])
-
-  const handleMouseLeave = useCallback(() => {
-    if (mode === Mode.Open) return
-    timer.current = setTimeout(() => setMode(Mode.Resting), 100)
-  }, [mode])
-
-  const handleClick = (
-    event: React.MouseEvent<HTMLButtonElement, MouseEvent>
-  ) => {
-    event.preventDefault()
-  }
-
-  const handleDoubleClick = () => {
-    navigate(href)
-  }
-
-  useEffect(() => {
-    return () => {
-      timer.current && clearTimeout(timer.current)
-    }
-  }, [])
-
-  const meta = useMemo(() => {
-    switch (content.entity.__typename) {
-      case 'Image':
-        return `${content.entity.width}×${content.entity.height}`
-      default:
-        return undefined
-    }
-  }, [content.entity])
-
+export function FileSkeleton({ selected }: { selected: boolean }) {
   return (
-    <File
-      maxWidth={MAX_WIDTH}
-      position="relative"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      name={content.entity.label}
-      meta={meta}
-      onClick={handleClick}
-      onDoubleClick={handleDoubleClick}
-      // @ts-ignore
-      as="a"
-      href={href}
-      {...rest}
+    <div
+      aria-hidden="true"
+      className="tile-placeholder"
+      data-selected={selected || undefined}
     >
-      {collection && mode !== Mode.Resting && (
-        <CollectionContentContextMenu
-          position="absolute"
-          top={3}
-          right={3}
-          collection={collection}
-          content={content}
-        />
-      )}
+      <Skeleton className="iris-file-preview" />
+      <Skeleton className="tile-placeholder-label" />
+    </div>
+  )
+}
 
-      <CollectionContentEntity entity={content.entity} />
-    </File>
+export function CollectionContent({
+  collection,
+  item,
+  selected,
+  focusRef,
+  onSelect,
+}: {
+  collection?: CollectionContentCollectionFragment
+  item:
+    | CollectionContentContentFragment
+    | CollectionContentEntityCollectionFragment
+  focusRef?: (node: HTMLButtonElement | null) => void
+  selected: boolean
+  onSelect: MouseEventHandler
+}) {
+  const navigate = useNavigate()
+  const hrefs = useHrefs()
+  const entity = 'entity' in item ? item.entity : item
+  function open() {
+    navigate(
+      entity.__typename === 'Collection'
+        ? hrefs.collection(entity.slug)
+        : hrefs.content(item.id)
+    )
+  }
+  return (
+    <div className="iris-file-entry">
+      <FileTile
+        ref={focusRef}
+        label={entity.label}
+        aria-pressed={selected}
+        onClick={onSelect}
+        onDoubleClick={open}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            open()
+          }
+        }}
+        meta={
+          entity.__typename === 'Image'
+            ? [entity.width, entity.height].join('×')
+            : undefined
+        }
+      >
+        <CollectionContentEntity entity={entity} />
+      </FileTile>
+      {collection && 'entity' in item && (
+        <div className="iris-file-actions">
+          <CollectionContentContextMenu
+            content={item}
+            collection={collection}
+          />
+        </div>
+      )}
+    </div>
   )
 }

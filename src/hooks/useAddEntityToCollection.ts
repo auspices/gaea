@@ -1,7 +1,7 @@
+import { useToast } from '@auspices/iris'
 import { useCallback } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { useAlerts } from '@auspices/eos'
 import { useRefetch } from './useRefetch'
 import { errorMessage } from '../util/errors'
 import {
@@ -46,7 +46,7 @@ export const ADD_ENTITY_FROM_CONTENT_TO_COLLECTION_MUTATION = gql`
 
 export const useAddEntityToCollection = () => {
   const { refetch } = useRefetch()
-  const { sendError, sendNotification } = useAlerts()
+  const { toast } = useToast()
 
   const [addEntityToCollectionMutation] =
     useMutation<AddEntityToCollectionMutation>(
@@ -63,14 +63,14 @@ export const useAddEntityToCollection = () => {
         await addEntityToCollectionMutation({
           variables: { id, entityId, entityType },
         })
-        sendNotification({ body: 'successfully added' })
+        toast({ title: 'successfully added' })
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
 
       await refetch()
     },
-    [addEntityToCollectionMutation, refetch, sendError, sendNotification]
+    [addEntityToCollectionMutation, refetch, toast]
   )
 
   const [addEntityFromContentToCollectionMutation] =
@@ -84,19 +84,14 @@ export const useAddEntityToCollection = () => {
         await addEntityFromContentToCollectionMutation({
           variables: { id, contentId },
         })
-        sendNotification({ body: 'successfully added' })
+        toast({ title: 'successfully added' })
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
 
       await refetch()
     },
-    [
-      addEntityFromContentToCollectionMutation,
-      refetch,
-      sendError,
-      sendNotification,
-    ]
+    [addEntityFromContentToCollectionMutation, refetch, toast]
   )
 
   return {

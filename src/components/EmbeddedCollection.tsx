@@ -1,32 +1,28 @@
 import { gql } from 'graphql-tag'
-import { FC } from 'react'
-import { BoxProps, Grid } from '@auspices/eos'
-import { FadeOut } from './FadeOut'
-import { usePagination } from '../hooks/usePagination'
+import { FC, useState } from 'react'
+import { CollectionContentEntity } from './CollectionContentEntity'
+
+import { gridPageSize } from '../hooks/useVisiblePage'
 import { useQuery } from '@apollo/client'
 import {
-  CollectionPreviewQuery,
-  CollectionPreviewQueryVariables,
+  EmbeddedCollectionQuery,
+  EmbeddedCollectionQueryVariables,
 } from '../generated/graphql'
 import {
   COLLECTION_CONTENT_COLLECTION_FRAGMENT,
   COLLECTION_CONTENT_CONTENT_FRAGMENT,
-  CollectionContent,
 } from './CollectionContent'
 
-type EmbeddedCollectionProps = BoxProps & {
+type EmbeddedCollectionProps = {
   id: number
 }
 
-export const EmbeddedCollection: FC<EmbeddedCollectionProps> = ({
-  id,
-  ...rest
-}) => {
-  const { per } = usePagination()
+export const EmbeddedCollection: FC<EmbeddedCollectionProps> = ({ id }) => {
+  const [per] = useState(gridPageSize)
 
   const { data, loading, error } = useQuery<
-    CollectionPreviewQuery,
-    CollectionPreviewQueryVariables
+    EmbeddedCollectionQuery,
+    EmbeddedCollectionQueryVariables
   >(EMBEDDED_COLLECTION_QUERY, {
     variables: { id: `${id}`, per },
   })
@@ -39,22 +35,13 @@ export const EmbeddedCollection: FC<EmbeddedCollectionProps> = ({
   } = data
 
   return (
-    <FadeOut style={{ pointerEvents: 'none' }} {...rest}>
-      <Grid>
-        {collection.contents.map((content) => {
-          return (
-            <CollectionContent
-              key={content.id}
-              // FIXME: Mysterious type-error that doesn't seem to actually cause issues
-              // @ts-ignore
-              collection={collection}
-              // @ts-ignore
-              content={content}
-            />
-          )
-        })}
-      </Grid>
-    </FadeOut>
+    <span className="content-grid embedded">
+      {collection.contents.map(({ id, entity }) => (
+        <span key={id}>
+          <CollectionContentEntity entity={entity} />
+        </span>
+      ))}
+    </span>
   )
 }
 

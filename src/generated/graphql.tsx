@@ -945,7 +945,7 @@ export type AddToCollectionExtendedSearchQuery = { __typename?: 'Query', filtere
 
 export type CollectionContentCollectionFragment = { __typename?: 'Collection', id: number, counts: { __typename?: 'CollectionCounts', contents: number } };
 
-export type CollectionContentContentFragment = { __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', slug: string, id: number, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } };
+export type CollectionContentContentFragment = { __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number }, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } };
 
 export type CollectionContentContextMenuCollectionFragment = { __typename?: 'Collection', id: number, counts: { __typename?: 'CollectionCounts', contents: number } };
 
@@ -953,7 +953,7 @@ export type CollectionContentContextMenuContentFragment = { __typename?: 'Conten
 
 type CollectionContentEntityFragment_Attachment_ = { __typename?: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string };
 
-type CollectionContentEntityFragment_Collection_ = { __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, counts: { __typename?: 'CollectionCounts', contents: number } };
+type CollectionContentEntityFragment_Collection_ = { __typename: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number }, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> };
 
 type CollectionContentEntityFragment_Image_ = { __typename?: 'Image', id: number, title: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } };
 
@@ -965,7 +965,7 @@ export type CollectionContentEntityFragment = CollectionContentEntityFragment_At
 
 export type CollectionContentEntityAttachmentFragment = { __typename?: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string };
 
-export type CollectionContentEntityCollectionFragment = { __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, counts: { __typename?: 'CollectionCounts', contents: number } };
+export type CollectionContentEntityCollectionFragment = { __typename: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number }, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> };
 
 export type CollectionContentEntityImageFragment = { __typename?: 'Image', id: number, title: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } };
 
@@ -973,7 +973,7 @@ export type CollectionContentEntityLinkFragment = { __typename?: 'Link', id: num
 
 export type CollectionContentEntityTextFragment = { __typename?: 'Text', id: number, blurb: string };
 
-export type CollectionContentsGridFragment = { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', slug: string, id: number, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } }>, counts: { __typename?: 'CollectionCounts', contents: number } };
+export type CollectionContentsGridFragment = { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number }, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } }>, counts: { __typename?: 'CollectionCounts', contents: number } };
 
 export type CollectionContentsGridQueryVariables = Exact<{
   id: Scalars['ID'];
@@ -982,19 +982,17 @@ export type CollectionContentsGridQueryVariables = Exact<{
 }>;
 
 
-export type CollectionContentsGridQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collection: { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', slug: string, id: number, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } }>, counts: { __typename?: 'CollectionCounts', contents: number } } } };
+export type CollectionContentsGridQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collection: { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number }, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } }>, counts: { __typename?: 'CollectionCounts', contents: number } } } };
 
-export type CollectionContentsListFragment = { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, name: string } | { __typename: 'Collection', id: number, title: string, slug: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename: 'Image', id: number, title: string, url: string, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', src: string } }, resized: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string } | { __typename: 'Text', id: number, body: string, updatedAt: string, createdAt: string } }>, counts: { __typename?: 'CollectionCounts', contents: number } };
-
-export type CollectionPreviewFragment = { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> };
-
-export type CollectionPreviewQueryVariables = Exact<{
-  id: Scalars['ID'];
-  per?: InputMaybe<Scalars['Int']>;
+export type HomeContentsQueryVariables = Exact<{
+  page: Scalars['Int'];
+  per: Scalars['Int'];
 }>;
 
 
-export type CollectionPreviewQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collection: { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> } } };
+export type HomeContentsQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, contents: Array<{ __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number }, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } }> } };
+
+export type CollectionPreviewFragment = { __typename?: 'Collection', id: number, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> };
 
 export type CollectionSettingsFragment = { __typename?: 'Collection', id: number, title: string, metadata: any };
 
@@ -1088,7 +1086,7 @@ export type DeleteCollectionMutationVariables = Exact<{
 
 export type DeleteCollectionMutation = { __typename?: 'Mutation', deleteCollection?: { __typename: 'DeleteCollectionPayload' } | null };
 
-export type EmbeddedCollectionFragment = { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', slug: string, id: number, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } }>, counts: { __typename?: 'CollectionCounts', contents: number } };
+export type EmbeddedCollectionFragment = { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number }, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } }>, counts: { __typename?: 'CollectionCounts', contents: number } };
 
 export type EmbeddedCollectionQueryVariables = Exact<{
   id: Scalars['ID'];
@@ -1096,7 +1094,7 @@ export type EmbeddedCollectionQueryVariables = Exact<{
 }>;
 
 
-export type EmbeddedCollectionQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collection: { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', slug: string, id: number, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } }>, counts: { __typename?: 'CollectionCounts', contents: number } } } };
+export type EmbeddedCollectionQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collection: { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number }, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } }>, counts: { __typename?: 'CollectionCounts', contents: number } } } };
 
 export type FilesUploaderQueryVariables = Exact<{
   uploads: Array<UploadInput> | UploadInput;
@@ -1112,13 +1110,6 @@ export type FilteredCollectionStubListQueryVariables = Exact<{
 
 export type FilteredCollectionStubListQuery = { __typename?: 'Query', filtered: { __typename?: 'User', id: number, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } }> } };
 
-export type LocusCollectionsQueryVariables = Exact<{
-  query: Scalars['String'];
-}>;
-
-
-export type LocusCollectionsQuery = { __typename?: 'Query', filtered: { __typename?: 'User', id: number, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string }> } };
-
 export type PublishCollectionMutationVariables = Exact<{
   id: Scalars['ID'];
   regenerate?: InputMaybe<Scalars['Boolean']>;
@@ -1126,6 +1117,13 @@ export type PublishCollectionMutationVariables = Exact<{
 
 
 export type PublishCollectionMutation = { __typename?: 'Mutation', publishCollection?: { __typename?: 'PublishCollectionPayload', collection: { __typename?: 'Collection', id: number, key?: string | null } } | null };
+
+export type UnpublishCollectionMutationVariables = Exact<{
+  id: Scalars['ID'];
+}>;
+
+
+export type UnpublishCollectionMutation = { __typename?: 'Mutation', unpublishCollection?: { __typename?: 'UnpublishCollectionPayload', collection: { __typename?: 'Collection', id: number, key?: string | null } } | null };
 
 export type RemoveFromCollectionMutationVariables = Exact<{
   contentId: Scalars['ID'];
@@ -1142,19 +1140,45 @@ export type RepositionCollectionContentMutationVariables = Exact<{
 
 export type RepositionCollectionContentMutation = { __typename?: 'Mutation', repositionCollectionContent?: { __typename?: 'RepositionCollectionContentPayload', collection: { __typename?: 'Collection', id: number } } | null };
 
-export type SampleCollectionContentQueryVariables = Exact<{
-  id: Scalars['ID'];
+export type CollectionTilesQueryVariables = Exact<{
+  page: Scalars['Int'];
+  per: Scalars['Int'];
 }>;
 
 
-export type SampleCollectionContentQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, collection: { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number }> } } };
+export type CollectionTilesQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collections: Array<{ __typename: 'Collection', id: number, slug: string, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number }, preview: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment', id: number, contentType: string, fileSize?: string | null } | { __typename: 'Collection', id: number, title: string } | { __typename: 'Image', id: number, width: number, height: number, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, name: string } | { __typename: 'Text', id: number, body: string } }> }> } };
 
-export type UnpublishCollectionMutationVariables = Exact<{
-  id: Scalars['ID'];
+export type LocusCollectionsQueryVariables = Exact<{
+  query: Scalars['String'];
 }>;
 
 
-export type UnpublishCollectionMutation = { __typename?: 'Mutation', unpublishCollection?: { __typename?: 'UnpublishCollectionPayload', collection: { __typename?: 'Collection', id: number, key?: string | null } } | null };
+export type LocusCollectionsQuery = { __typename?: 'Query', filtered: { __typename?: 'User', id: number, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string }> } };
+
+export type SelectedCollectionsQueryVariables = Exact<{
+  page: Scalars['Int'];
+  per: Scalars['Int'];
+}>;
+
+
+export type SelectedCollectionsQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, counts: { __typename?: 'UserCounts', collections: number }, collections: Array<{ __typename?: 'Collection', id: number, title: string, key?: string | null }> } };
+
+export type SelectedContentsQueryVariables = Exact<{
+  id: Scalars['ID'];
+  page: Scalars['Int'];
+  per: Scalars['Int'];
+}>;
+
+
+export type SelectedContentsQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, collection: { __typename?: 'Collection', id: number, counts: { __typename?: 'CollectionCounts', contents: number }, contents: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment' } | { __typename: 'Collection', id: number } | { __typename: 'Image' } | { __typename: 'Link' } | { __typename: 'Text' } }> } } };
+
+export type SelectedHomeQueryVariables = Exact<{
+  page: Scalars['Int'];
+  per: Scalars['Int'];
+}>;
+
+
+export type SelectedHomeQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, counts: { __typename?: 'UserCounts', contents: number }, contents: Array<{ __typename?: 'Content', id: number, entity: { __typename: 'Attachment' } | { __typename: 'Collection', id: number } | { __typename: 'Image' } | { __typename: 'Link' } | { __typename: 'Text' } }> } };
 
 export type AddEntityToCollectionMutationVariables = Exact<{
   id: Scalars['ID'];
@@ -1187,6 +1211,13 @@ export type AddCollectionToCollectionMutationVariables = Exact<{
 
 
 export type AddCollectionToCollectionMutation = { __typename?: 'Mutation', addEntityToCollection?: { __typename?: 'AddEntityToCollectionPayload', collection: { __typename?: 'Collection', id: number }, content: { __typename?: 'Content', id: number } } | null };
+
+export type SampleCollectionContentQueryVariables = Exact<{
+  id: Scalars['ID'];
+}>;
+
+
+export type SampleCollectionContentQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, collection: { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number }> } } };
 
 export type AccountPageQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -1222,7 +1253,7 @@ export type UpadateCollectionSettingsMutationVariables = Exact<{
 }>;
 
 
-export type UpadateCollectionSettingsMutation = { __typename?: 'Mutation', updateCollection?: { __typename?: 'UpdateCollectionPayload', collection: { __typename?: 'Collection', id: number, name: string } } | null };
+export type UpadateCollectionSettingsMutation = { __typename?: 'Mutation', updateCollection?: { __typename?: 'UpdateCollectionPayload', collection: { __typename?: 'Collection', id: number, title: string } } | null };
 
 export type CollectionSettingsPageQueryVariables = Exact<{
   id: Scalars['ID'];
@@ -1231,28 +1262,24 @@ export type CollectionSettingsPageQueryVariables = Exact<{
 
 export type CollectionSettingsPageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, collection: { __typename?: 'Collection', id: number, key?: string | null, slug: string, title: string } } };
 
-export type CollectionsPageQueryVariables = Exact<{
-  page?: InputMaybe<Scalars['Int']>;
-  per?: InputMaybe<Scalars['Int']>;
-}>;
+export type CollectionsPageQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type CollectionsPageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, counts: { __typename?: 'UserCounts', collections: number }, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } }> } };
+export type CollectionsPageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, counts: { __typename?: 'UserCounts', collections: number } } };
 
 export type ContentPageQueryVariables = Exact<{
   id: Scalars['ID'];
 }>;
 
 
-export type ContentPageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, content: { __typename?: 'Content', id: number, metadata: any, collection: { __typename?: 'Collection', id: number, slug: string, title: string }, entity: { __typename?: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, name: string } | { __typename?: 'Collection', id: number, name: string, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename?: 'Image', id: number, url: string, width: number, height: number, title: string, name: string, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', src: string } }, resized: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename?: 'Link', id: number, url: string, name: string } | { __typename?: 'Text', id: number, body: string, updatedAt: string, createdAt: string, name: string }, next?: { __typename?: 'Content', id: number } | null, previous?: { __typename?: 'Content', id: number } | null } } };
+export type ContentPageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, content: { __typename?: 'Content', id: number, position: number, metadata: any, collection: { __typename?: 'Collection', id: number, slug: string, title: string }, entity: { __typename?: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, name: string } | { __typename?: 'Collection', id: number, name: string, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename?: 'Image', id: number, url: string, width: number, height: number, title: string, name: string, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', src: string } }, resized: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename?: 'Link', id: number, url: string, name: string } | { __typename?: 'Text', id: number, body: string, updatedAt: string, createdAt: string, name: string }, next?: { __typename?: 'Content', id: number } | null, previous?: { __typename?: 'Content', id: number } | null } } };
 
 export type HomePageQueryVariables = Exact<{
-  page?: InputMaybe<Scalars['Int']>;
   per?: InputMaybe<Scalars['Int']>;
 }>;
 
 
-export type HomePageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, counts: { __typename?: 'UserCounts', collections: number }, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } }>, contents: Array<{ __typename?: 'Content', id: number, position: number, entity: { __typename: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, label: string } | { __typename: 'Collection', slug: string, id: number, title: string, updatedAt: string, name: string, label: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename: 'Image', width: number, height: number, id: number, title: string, label: string, thumbnail: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename: 'Link', id: number, url: string, label: string, name: string } | { __typename: 'Text', id: number, label: string, blurb: string } }> } };
+export type HomePageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, counts: { __typename?: 'UserCounts', collections: number, contents: number }, collections: Array<{ __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } }> } };
 
 export type LoginPageMutationVariables = Exact<{
   username: Scalars['String'];
@@ -1272,37 +1299,6 @@ export type RegisterPageMutationVariables = Exact<{
 
 
 export type RegisterPageMutation = { __typename?: 'Mutation', register?: { __typename?: 'RegisterPayload', jwt: string, user: { __typename?: 'User', id: number, slug: string } } | null };
-
-export type SubscribePageFragment = { __typename?: 'User', customer: { __typename?: 'Customer', id: string, subscriptions: Array<{ __typename?: 'Subscription', id: string, currentPeriodEndAt: string, cancelAtPeriodEnd: boolean }>, plans: Array<{ __typename?: 'Plan', id: string, interval: PlanInterval, amount: string }> } };
-
-export type SubscribePagePlanFragment = { __typename?: 'Plan', id: string, interval: PlanInterval, amount: string };
-
-export type SubscribePageQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type SubscribePageQuery = { __typename?: 'Query', me: { __typename?: 'User', customer: { __typename?: 'Customer', id: string, subscriptions: Array<{ __typename?: 'Subscription', id: string, currentPeriodEndAt: string, cancelAtPeriodEnd: boolean }>, plans: Array<{ __typename?: 'Plan', id: string, interval: PlanInterval, amount: string }> } } };
-
-export type SubscribeMutationVariables = Exact<{
-  priceId: Scalars['String'];
-  paymentMethodId: Scalars['String'];
-}>;
-
-
-export type SubscribeMutation = { __typename?: 'Mutation', subscribeToProduct?: { __typename?: 'SubscribeToProductPayload', user: { __typename?: 'User', customer: { __typename?: 'Customer', id: string, subscriptions: Array<{ __typename?: 'Subscription', id: string, currentPeriodEndAt: string, cancelAtPeriodEnd: boolean }>, plans: Array<{ __typename?: 'Plan', id: string, interval: PlanInterval, amount: string }> } } } | null };
-
-export type UnsubscribeMutationVariables = Exact<{
-  subscriptionId: Scalars['String'];
-}>;
-
-
-export type UnsubscribeMutation = { __typename?: 'Mutation', unsubscribeFromProduct?: { __typename?: 'UnsubscribeFromProductPayload', user: { __typename?: 'User', customer: { __typename?: 'Customer', id: string, subscriptions: Array<{ __typename?: 'Subscription', id: string, currentPeriodEndAt: string, cancelAtPeriodEnd: boolean }>, plans: Array<{ __typename?: 'Plan', id: string, interval: PlanInterval, amount: string }> } } } | null };
-
-export type ReactivateMutationVariables = Exact<{
-  subscriptionId: Scalars['String'];
-}>;
-
-
-export type ReactivateMutation = { __typename?: 'Mutation', reactivateProductSubscription?: { __typename?: 'ReactivateProductSubscriptionPayload', user: { __typename?: 'User', customer: { __typename?: 'Customer', id: string, subscriptions: Array<{ __typename?: 'Subscription', id: string, currentPeriodEndAt: string, cancelAtPeriodEnd: boolean }>, plans: Array<{ __typename?: 'Plan', id: string, interval: PlanInterval, amount: string }> } } } | null };
 
 
       export interface PossibleTypesResultData {

@@ -1,7 +1,7 @@
+import { useToast } from '@auspices/iris'
 import { useCallback } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { useAlerts } from '@auspices/eos'
 import { useRefetch } from './useRefetch'
 import { errorMessage } from '../util/errors'
 import {
@@ -42,7 +42,7 @@ export const useCreateAndAddCollection = () => {
   const { id = '' } = match ? match.params : {}
 
   const { refetch } = useRefetch()
-  const { sendError, sendNotification } = useAlerts()
+  const { toast } = useToast()
 
   const [createCollectionToAddMutation] =
     useMutation<CreateCollectionToAddMutation>(
@@ -72,39 +72,28 @@ export const useCreateAndAddCollection = () => {
         await addCollectionToCollectionMutation({
           variables: { parentId: id, childId },
         })
-        sendNotification({ body: `successfully added ${childName}` })
+        toast({ title: `successfully added ${childName}` })
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
 
       await refetch()
     },
-    [
-      addCollectionToCollectionMutation,
-      id,
-      refetch,
-      sendError,
-      sendNotification,
-    ]
+    [addCollectionToCollectionMutation, id, refetch, toast]
   )
 
   const handleCreateAndAddCollectionToCollection = useCallback(
     async (title: string) => {
       try {
-        sendNotification({ body: `creating ${title}` })
+        toast({ title: `creating ${title}` })
         const { id, name } = await handleCreateCollectionToAdd(title)
-        sendNotification({ body: `successfully created ${title}` })
-        handleAddCollectionToCollection(id, name)
+        toast({ title: `successfully created ${title}` })
+        await handleAddCollectionToCollection(id, name)
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
     },
-    [
-      handleAddCollectionToCollection,
-      handleCreateCollectionToAdd,
-      sendError,
-      sendNotification,
-    ]
+    [handleAddCollectionToCollection, handleCreateCollectionToAdd, toast]
   )
 
   return {

@@ -1,12 +1,13 @@
-import React, { useCallback, useState } from 'react'
+import { Button, MenuItem, Tooltip, useToast } from '@auspices/iris'
+import { useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { Button, PaneOption, PaneOptionProps, useAlerts } from '@auspices/eos'
-import { useRefetch } from '../hooks'
 import { errorMessage } from '../util/errors'
-import {
+import type {
   PublishCollectionMutation,
   PublishCollectionMutationVariables,
+  UnpublishCollectionMutation,
+  UnpublishCollectionMutationVariables,
 } from '../generated/graphql'
 
 export const PUBLISH_COLLECTION_MUTATION = gql`
@@ -20,124 +21,109 @@ export const PUBLISH_COLLECTION_MUTATION = gql`
   }
 `
 
-enum Mode {
-  Resting,
-  Confirm,
-  Saving,
-  Error,
-}
-
-type PublishCollectionProps = Omit<PaneOptionProps, 'id'> & {
-  id: number
-  regenerate?: boolean
-}
-
-export const PublishCollectionPaneOption = React.forwardRef(
-  (
-    { id, regenerate = false, ...rest }: PublishCollectionProps,
-    forwardedRef: React.Ref<HTMLButtonElement>
-  ) => {
-    const { handleClick, disabled, label } = usePublishCollection({
-      id,
-      regenerate,
-    })
-
-    return (
-      <PaneOption
-        ref={forwardedRef}
-        onClick={handleClick}
-        disabled={disabled}
-        {...rest}
-      >
-        {label}
-      </PaneOption>
-    )
+export const UNPUBLISH_COLLECTION_MUTATION = gql`
+  mutation UnpublishCollectionMutation($id: ID!) {
+    unpublishCollection(input: { id: $id }) {
+      collection {
+        id
+        key
+      }
+    }
   }
-)
-export const PublishCollectionButton = React.forwardRef(
-  (
-    { id, regenerate = false, ...rest }: PublishCollectionProps,
-    forwardedRef: React.Ref<HTMLButtonElement>
-  ) => {
-    const { handleClick, disabled, label } = usePublishCollection({
-      id,
-      regenerate,
-    })
+`
 
-    return (
-      <Button
-        ref={forwardedRef}
-        onClick={handleClick}
-        disabled={disabled}
-        {...rest}
-      >
-        {label}
-      </Button>
-    )
-  }
-)
+type Action = 'publish' | 'unpublish' | 'regenerate key'
 
-export const usePublishCollection = ({
-  id,
-  regenerate,
-}: {
-  id: number
-  regenerate: boolean
-}) => {
-  const { refetch } = useRefetch()
-  const { sendNotification, sendError } = useAlerts()
-  const [mode, setMode] = useState(Mode.Resting)
-
-  const [publish] = useMutation<
+function usePublishing(id: number) {
+  const { toast } = useToast()
+  const [publish, { loading: publishing }] = useMutation<
     PublishCollectionMutation,
     PublishCollectionMutationVariables
   >(PUBLISH_COLLECTION_MUTATION)
-
-  const handleClick = useCallback(
-    async (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-      event.preventDefault()
-
-      if (regenerate && mode === Mode.Resting) {
-        setMode(Mode.Confirm)
-        return
+  const [unpublish, { loading: unpublishing }] = useMutation<
+    UnpublishCollectionMutation,
+    UnpublishCollectionMutationVariables
+  >(UNPUBLISH_COLLECTION_MUTATION)
+  async function run(action: Action) {
+    try {
+      if (action === 'unpublish') {
+        const { data } = await unpublish({ variables: { id: String(id) } })
+        if (
+          !data?.unpublishCollection ||
+          data.unpublishCollection.collection.key
+        )
+          throw new Error('Unable to unpublish')
+        toast({ title: 'unpublished data' })
+      } else {
+        const regenerate = action === 'regenerate key'
+        const { data } = await publish({
+          variables: { id: String(id), regenerate },
+        })
+        if (!data?.publishCollection?.collection.key)
+          throw new Error('Unable to publish')
+        toast({
+          title: regenerate ? 'regenerated data endpoint' : 'published data',
+        })
       }
-
-      setMode(Mode.Saving)
-
-      try {
-        await publish({ variables: { id: `${id}`, regenerate } })
-      } catch (err) {
-        setMode(Mode.Error)
-        sendError({ body: errorMessage(err) })
-      }
-
-      if (regenerate) {
-        setMode(Mode.Resting)
-        sendNotification({ body: 'regenerated data endpoint' })
-      }
-
-      if (!regenerate) {
-        sendNotification({ body: 'published data' })
-      }
-
-      refetch()
-    },
-    [regenerate, mode, refetch, publish, id, sendError, sendNotification]
-  )
-
-  const label = {
-    [Mode.Resting]: `${regenerate ? 'regenerate key' : 'publish'}`,
-    [Mode.Confirm]: 'confirm',
-    [Mode.Saving]: 'updating',
-    [Mode.Error]: 'error',
-  }[mode]
-
-  const disabled = mode === Mode.Saving
-
-  return {
-    disabled,
-    mode,
-    handleClick,
-    label,
+    } catch (error) {
+      toast({ tone: 'error', title: errorMessage(error) })
+    }
   }
+  return { run, busy: publishing || unpublishing }
+}
+
+export function PublishCollectionMenuItem({ id }: { id: number }) {
+  const { run, busy } = usePublishing(id)
+  return (
+    <MenuItem onSelect={() => run('publish')} disabled={busy}>
+      publish
+    </MenuItem>
+  )
+}
+
+const hints = {
+  publish: 'Publishing exposes a public GraphQL endpoint.',
+  unpublish:
+    'Unpublishing disables the endpoint. Publishing again creates a new key.',
+  'regenerate key':
+    'Regenerating the key breaks integrations that use the current key.',
+}
+
+export function PublishingButtons({
+  id,
+  published,
+}: {
+  id: number
+  published: boolean
+}) {
+  const { run, busy } = usePublishing(id)
+  const [pending, setPending] = useState<Action>()
+  const actions: Action[] = published
+    ? ['unpublish', 'regenerate key']
+    : ['publish']
+  function select(action: Action) {
+    if (action !== 'publish' && pending !== action) {
+      setPending(action)
+      return
+    }
+    setPending(undefined)
+    void run(action)
+  }
+  return (
+    <>
+      {actions.map((action) => (
+        <Tooltip key={action} content={hints[action]}>
+          <Button
+            disabled={busy}
+            onClick={() => select(action)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setPending(undefined)
+            }}
+          >
+            {pending === action ? 'confirm' : action}
+          </Button>
+        </Tooltip>
+      ))}
+    </>
+  )
 }

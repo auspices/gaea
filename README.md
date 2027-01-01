@@ -4,6 +4,27 @@
 
 Frontend to the Auspic.es GraphQL endpoint: [Atlas](https://github.com/auspices/atlas).
 
+## Development
+
+Gaea is a React 19 single-page app built with Vite and [Iris](https://github.com/auspices/iris). Use the Node version in `.nvmrc` and Yarn Classic.
+
+```sh
+nvm use
+yarn install --frozen-lockfile
+yarn start:local
+```
+
+Open http://localhost:3000. The local command expects Atlas at http://localhost:5001/graphql.
+
+**`yarn dev` uses production Atlas by default.** To choose another endpoint, set `VITE_GRAPHQL_ENDPOINT` in `.env.local`. The build also accepts the older `REACT_APP_GRAPHQL_ENDPOINT` setting. Both values are public in the browser. `yarn start:prod` explicitly selects production.
+
+## Checks and builds
+
+- `yarn test` runs ESLint and TypeScript.
+- `yarn playwright install chromium` installs the test browser. Run `yarn test:browser` to build into `.test-build/` and exercise Gaea with mocked GraphQL responses and uploads.
+- `yarn build` writes the production bundle to `build/`. Run `yarn preview` to serve it locally. Netlify uses `public/_redirects` for client-side routes.
+- `yarn gql:codegen` refreshes the schema snapshot and generated types from Atlas using `codegen.yml`. The snapshot reflects the full API, including operations Gaea does not use.
+
 ## Meta
 
 - **State**: production

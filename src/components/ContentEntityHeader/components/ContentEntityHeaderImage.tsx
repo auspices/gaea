@@ -1,8 +1,8 @@
 import React from 'react'
 import { gql } from 'graphql-tag'
-import { Button, Caret, Dropdown, PaneOption, Truncate } from '@auspices/eos'
+import { MenuItem } from '@auspices/iris'
+import { ActionMenu } from '../../ActionMenu'
 import { ContentEntityHeaderImageFragment } from '../../../generated/graphql'
-import { Z } from '../../../util/zIndexes'
 
 export const CONTENT_ENTITY_HEADER_IMAGE_FRAGMENT = gql`
   fragment ContentEntityHeaderImageFragment on Image {
@@ -20,30 +20,26 @@ type ContentEntityHeaderImageProps = {
 
 export const ContentEntityHeaderImage: React.FC<
   ContentEntityHeaderImageProps
-> = ({ image, ...rest }) => {
+> = ({ image }) => {
   return (
-    <Dropdown
-      label={({ open, ...rest }) => (
-        <Button width="100%" {...rest}>
-          <Truncate title={image.name}>{image.name}</Truncate>
-          <Caret ml={3} direction={open ? 'up' : 'down'} />
-        </Button>
-      )}
-      zIndex={Z.DROPDOWN}
-      flex="1"
-      {...rest}
-    >
-      <PaneOption as="a" href={image.url} target="_blank">
-        original (@{image.width}×{image.height})
-      </PaneOption>
+    <ActionMenu label={image.name}>
+      <MenuItem asChild>
+        <a rel="noreferrer" href={image.url} target="_blank">
+          original (@{image.width}×{image.height})
+        </a>
+      </MenuItem>
 
-      <PaneOption
-        as="a"
-        href={`https://www.google.com/searchbyimage?&image_url=${image.url}`}
-        target="_blank"
-      >
-        reverse image search
-      </PaneOption>
-    </Dropdown>
+      <MenuItem asChild>
+        <a
+          rel="noreferrer"
+          href={`https://www.google.com/searchbyimage?&image_url=${encodeURIComponent(
+            image.url
+          )}`}
+          target="_blank"
+        >
+          reverse image search
+        </a>
+      </MenuItem>
+    </ActionMenu>
   )
 }

@@ -1,8 +1,8 @@
 import React from 'react'
 import { gql } from 'graphql-tag'
-import { Dropdown, PaneOption } from '@auspices/eos'
+import { MenuItem } from '@auspices/iris'
+import { ActionMenu } from '../../ActionMenu'
 import { ContentEntityHeaderLinkFragment } from '../../../generated/graphql'
-import { Z } from '../../../util/zIndexes'
 
 export const CONTENT_ENTITY_HEADER_LINK_FRAGMENT = gql`
   fragment ContentEntityHeaderLinkFragment on Link {
@@ -18,12 +18,14 @@ export type ContentEntityHeaderLinkProps = {
 
 export const ContentEntityHeaderLink: React.FC<
   ContentEntityHeaderLinkProps
-> = ({ link, ...rest }) => {
+> = ({ link }) => {
   return (
-    <Dropdown label={link.name} flex="1" zIndex={Z.DROPDOWN} {...rest}>
-      <PaneOption as="a" href={link.url} target="_blank">
-        open in new tab
-      </PaneOption>
-    </Dropdown>
+    <ActionMenu label={link.name}>
+      <MenuItem asChild>
+        <a rel="noreferrer" href={link.url} target="_blank">
+          open in new tab
+        </a>
+      </MenuItem>
+    </ActionMenu>
   )
 }

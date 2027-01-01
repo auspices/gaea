@@ -1,9 +1,8 @@
+import { Button, Input, Joined, PasswordInput, useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { Helmet } from 'react-helmet'
-import { Box, Button, Input, Stack, useAlerts } from '@auspices/eos'
 import { useHrefs } from '../hooks'
 import { errorMessage } from '../util/errors'
 import {
@@ -41,7 +40,7 @@ export const LoginPage: React.FC = () => {
     LOGIN_PAGE_MUTATION
   )
 
-  const { sendError, sendNotification } = useAlerts()
+  const { toast } = useToast()
   const [state, setState] = useState<{ username: string; password: string }>({
     username: '',
     password: '',
@@ -57,7 +56,7 @@ export const LoginPage: React.FC = () => {
   const handleSubmit = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault()
-      sendNotification({ body: 'logging in' })
+      toast({ title: 'logging in' })
       setMode(Mode.Loading)
       try {
         const { data } = await login({ variables: state })
@@ -65,43 +64,30 @@ export const LoginPage: React.FC = () => {
 
         localStorage.setItem('jwt', jwt)
 
-        sendNotification({ body: 'successfully logged in' })
+        toast({ title: 'successfully logged in' })
 
         const { redirectTo } = parse(location.search.slice(1))
         navigate(redirectTo ? String(redirectTo) : hrefs.collections())
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
       }
       setMode(Mode.Resting)
     },
-    [
-      sendNotification,
-      login,
-      state,
-      location.search,
-      navigate,
-      hrefs,
-      sendError,
-    ]
+    [toast, login, state, location.search, navigate, hrefs]
   )
 
   return (
     <>
-      <Helmet>
-        <title>login</title>
-      </Helmet>
+      <title>login / auspices</title>
 
-      <Box
-        as="form"
-        width="100%"
-        // @ts-ignore
-        onSubmit={handleSubmit}
-      >
-        <Stack direction={['vertical', 'vertical', 'horizontal']}>
+      <form onSubmit={handleSubmit}>
+        <Joined direction="responsive" className="login-fields">
           <Input
-            flex="1"
+            className="grow"
             name="username"
+            autoComplete="username"
             placeholder="username"
+            aria-label="username"
             onChange={handleChange}
             required
             autoFocus={AUTOFOCUS}
@@ -109,20 +95,25 @@ export const LoginPage: React.FC = () => {
             autoCapitalize="none"
           />
 
-          <Input
-            flex="1"
+          <PasswordInput
+            className="grow"
             name="password"
             placeholder="password"
-            type="password"
+            aria-label="password"
+            autoComplete="current-password"
             onChange={handleChange}
             required
           />
 
-          <Button type="submit" flex="1" disabled={mode === Mode.Loading}>
+          <Button
+            type="submit"
+            className="grow"
+            disabled={mode === Mode.Loading}
+          >
             login
           </Button>
-        </Stack>
-      </Box>
+        </Joined>
+      </form>
     </>
   )
 }

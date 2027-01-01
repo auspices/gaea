@@ -1,7 +1,14 @@
+import {
+  Menu,
+  MenuContent,
+  MenuTrigger,
+  MenuItem,
+  MenuSeparator,
+  IconButton,
+} from '@auspices/iris'
 import { gql } from 'graphql-tag'
 import React from 'react'
-import { Divider, PaneOption } from '@auspices/eos'
-import { ContextMenu, ContextMenuProps } from './ContextMenu'
+
 import {
   ReorderAction,
   RepositionCollectionContent,
@@ -33,59 +40,66 @@ export const COLLECTION_CONTENT_CONTEXT_MENU_CONTENT_FRAGMENT = gql`
   }
 `
 
-type CollectionContentContextMenuProps = ContextMenuProps & {
+type CollectionContentContextMenuProps = {
   collection: CollectionContentContextMenuCollectionFragment
   content: CollectionContentContextMenuContentFragment
 }
 
 export const CollectionContentContextMenu: React.FC<
   CollectionContentContextMenuProps
-> = ({ collection, content, ...rest }) => {
+> = ({ collection, content }) => {
   const hrefs = useHrefs()
 
   return (
-    <ContextMenu {...rest}>
-      <PaneOption as={Link} to={hrefs.content(content.id)}>
-        view {content.entity.__typename.toLowerCase()}
-      </PaneOption>
+    <Menu>
+      <MenuTrigger asChild>
+        <IconButton label="Item actions" icon="more" variant="floating" />
+      </MenuTrigger>
+      <MenuContent align="end">
+        <MenuItem asChild>
+          <Link to={hrefs.content(content.id)}>
+            view {content.entity.__typename.toLowerCase()}
+          </Link>
+        </MenuItem>
 
-      <Divider />
+        <MenuSeparator />
 
-      {content.position !== 0 && (
-        <RepositionCollectionContent
-          contentId={content.id}
-          action={ReorderAction.MoveToTop}
-        />
-      )}
+        {content.position !== 0 && (
+          <RepositionCollectionContent
+            contentId={content.id}
+            action={ReorderAction.MoveToTop}
+          />
+        )}
 
-      {content.position !== collection.counts.contents - 1 && (
-        <RepositionCollectionContent
-          contentId={content.id}
-          action={ReorderAction.MoveToBottom}
-        />
-      )}
+        {content.position !== collection.counts.contents - 1 && (
+          <RepositionCollectionContent
+            contentId={content.id}
+            action={ReorderAction.MoveToBottom}
+          />
+        )}
 
-      <Divider />
+        <MenuSeparator />
 
-      {content.position !== 0 && (
-        <RepositionCollectionContent
-          contentId={content.id}
-          action={ReorderAction.MoveUp}
-        />
-      )}
+        {content.position !== 0 && (
+          <RepositionCollectionContent
+            contentId={content.id}
+            action={ReorderAction.MoveUp}
+          />
+        )}
 
-      {content.position !== collection.counts.contents - 1 && (
-        <RepositionCollectionContent
-          contentId={content.id}
-          action={ReorderAction.MoveDown}
-        />
-      )}
+        {content.position !== collection.counts.contents - 1 && (
+          <RepositionCollectionContent
+            contentId={content.id}
+            action={ReorderAction.MoveDown}
+          />
+        )}
 
-      <Divider />
+        <MenuSeparator />
 
-      <RemoveFromCollection collectionId={collection.id} contentId={content.id}>
-        remove {content.entity.__typename.toLowerCase()}
-      </RemoveFromCollection>
-    </ContextMenu>
+        <RemoveFromCollection contentId={content.id}>
+          remove {content.entity.__typename.toLowerCase()}
+        </RemoveFromCollection>
+      </MenuContent>
+    </Menu>
   )
 }

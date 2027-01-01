@@ -1,0 +1,400 @@
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.menu-trigger svg {
+  flex-shrink: 0;
+}
+.menu-trigger[data-state='open'] svg {
+  transform: rotate(180deg);
+}
+:root {
+  --inset: 0rem;
+  --external: light-dark(#0000d9, #1c8bf2);
+  color-scheme: light dark;
+}
+:root[data-iris-theme='light'] {
+  color-scheme: light;
+}
+:root[data-iris-theme='dark'] {
+  color-scheme: dark;
+}
+@media (min-width: 48em) {
+  :root {
+    --inset: 0.25rem;
+  }
+}
+@media (min-width: 62em) {
+  :root {
+    --inset: 0.75rem;
+  }
+}
+body {
+  margin: 0;
+  background: var(--iris-background);
+  color: var(--iris-primary);
+  font-family: var(--iris-font);
+}
+#root {
+  /* Give the difference-blended marquee a backdrop in the empty gutters. */
+  background: var(--iris-background);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--inset);
+  box-sizing: border-box;
+}
+.danger {
+  color: var(--iris-danger);
+  border-color: currentColor;
+}
+.muted {
+  color: var(--iris-secondary);
+}
+.accent {
+  color: var(--iris-accent);
+}
+.error-message {
+  /* Keep the alert border above the shared edges of adjoining cells. */
+  z-index: 1;
+  overflow-wrap: anywhere;
+}
+.page-error .iris-button {
+  flex-shrink: 0;
+}
+.page-error details {
+  min-width: 0;
+}
+.page-error summary {
+  cursor: pointer;
+}
+.page-error pre {
+  margin-bottom: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 47.999em) {
+  .account-theme > .iris-joined > button {
+    flex: 1;
+  }
+}
+
+.bottom-nav {
+  position: sticky;
+  bottom: calc(var(--inset) + env(safe-area-inset-bottom));
+  margin-top: auto;
+  z-index: 2;
+  background: var(--iris-background);
+}
+.bottom-nav:empty {
+  display: none;
+}
+.collection-row {
+  justify-content: flex-start;
+  min-width: 0;
+}
+.collection-row .count,
+.updated {
+  color: var(--iris-tertiary);
+}
+.collection-row .updated {
+  margin-left: auto;
+  max-width: 25%;
+  opacity: 0;
+  font-size: 0.75rem;
+}
+.collection-row:is(:hover, :focus-visible, [data-highlighted]) .updated {
+  opacity: 1;
+}
+.collection-row[data-highlighted],
+.command[data-highlighted] {
+  color: var(--iris-secondary);
+  background: var(--iris-hint);
+}
+.command {
+  justify-content: flex-start;
+  text-align: left;
+}
+.locus {
+  width: min(44rem, 96vw);
+  max-height: 70dvh;
+  overflow: auto;
+}
+.grow > .iris-joined > .iris-clearable {
+  flex: 1;
+  min-width: 0;
+}
+
+.login-fields > .iris-joined {
+  flex: 1;
+}
+
+.full {
+  width: 100%;
+}
+.grid-section {
+  padding-block: var(--iris-py);
+}
+
+.home {
+  display: grid;
+  gap: 1rem;
+}
+.content-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem;
+}
+@media (max-width: 47.999em) {
+  .content-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+}
+.embedded {
+  margin-block: 1rem;
+  font-size: 0.75rem;
+}
+.embedded > span {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.thumb {
+  display: block;
+  background: var(--iris-hint);
+}
+.thumb:has(img[data-loaded]) {
+  background: transparent;
+}
+.preview {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 1px solid;
+  border-radius: 4px;
+  overflow: hidden;
+  text-align: left;
+}
+
+.text-preview > span {
+  flex: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.text-preview > span,
+.miniatures {
+  mask-image: linear-gradient(to top, transparent, black 33%);
+}
+
+.text-preview {
+  border-color: var(--iris-hint);
+  white-space: pre-wrap;
+  padding: 0.25rem 0.5rem;
+}
+
+.link-preview {
+  color: var(--external);
+  justify-content: flex-end;
+}
+
+.link-preview > span {
+  border-top: 1px solid;
+}
+.attachment-preview {
+  color: var(--iris-secondary);
+}
+.attachment-preview > span {
+  border-bottom: 1px solid;
+}
+.link-preview > span,
+.attachment-preview > span,
+.collection-preview {
+  padding: 0.5rem 0.75rem;
+}
+.collection-preview .count {
+  color: var(--iris-secondary);
+  margin-bottom: 0.5rem;
+}
+.miniatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  overflow: hidden;
+}
+
+.miniatures > span {
+  aspect-ratio: 1;
+  overflow: hidden;
+  font-size: 0.25rem;
+  color: var(--iris-secondary);
+}
+
+.miniatures > :not([data-type='Image']) {
+  border: 1px solid;
+  padding: 0.25rem;
+}
+.miniatures > [data-type='Link'] {
+  color: var(--external);
+}
+.miniatures > [data-type='Collection'] {
+  color: var(--iris-primary);
+}
+.miniatures > :not([data-type='Image']) > span {
+  background: currentColor;
+}
+
+.detail-nav svg,
+.detail-actions {
+  flex-shrink: 0;
+}
+.detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--iris-py);
+}
+.detail-link {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+  border: 1px solid;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.detail-link:not(.collection-preview) > :first-child {
+  padding: var(--iris-py) var(--iris-px);
+}
+.detail-link.collection-preview {
+  color: var(--iris-primary);
+}
+.external {
+  color: var(--external);
+}
+.text-editor {
+  resize: vertical;
+  min-height: 12rem;
+}
+
+.uploads {
+  max-height: 80dvh;
+  overflow-y: auto;
+}
+
+/* Reserve a square preview and two caption lines plus metadata, even before data arrives. */
+.grid-item {
+  position: relative;
+  padding-bottom: 3.75rem;
+  min-width: 0;
+}
+
+.grid-item::before {
+  content: '';
+  display: block;
+  aspect-ratio: 1;
+}
+
+.grid-tile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Match FileTile's inset and caption line without mounting a focusable button. */
+.tile-placeholder {
+  display: grid;
+  justify-items: center;
+  padding: 2px;
+  gap: 2px;
+  font-size: 0.75rem;
+}
+.tile-placeholder .iris-skeleton {
+  opacity: 0.5;
+}
+.tile-placeholder .tile-placeholder-label {
+  width: min(48%, 8rem);
+  height: 1.5em;
+  border-radius: 4px;
+}
+.tile-placeholder[data-selected] .iris-skeleton {
+  opacity: 1;
+}
+.tile-placeholder[data-selected] .tile-placeholder-label {
+  background: var(--iris-focus);
+}
+
+.grid-tile .iris-file-caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 47.999em) {
+  .grid-tile .iris-file-caption {
+    max-width: 100%;
+  }
+}
+
+.grid-tile[data-highlighted] .iris-file-preview {
+  outline: 2px solid var(--iris-focus);
+  outline-offset: -2px;
+}
+
+.selectable-grid {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.selectable-grid img {
+  -webkit-user-drag: none;
+}
+.selection-box {
+  position: fixed;
+  pointer-events: none;
+  z-index: 3;
+  background: transparent;
+  outline: 2px solid white;
+  mix-blend-mode: difference;
+}
+.selection-bar {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--inset) + env(safe-area-inset-bottom));
+  background: var(--iris-background);
+  width: max-content;
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .selection-bar {
+    transition: opacity 150ms ease-out, transform 150ms ease-out;
+  }
+  @starting-style {
+    .selection-bar {
+      opacity: 0;
+      transform: translate(-50%, 0.25rem);
+    }
+  }
+}
+.grid-section:has(.selection-bar),
+.home:has(.selection-bar) {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+.batch-errors {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 50dvh;
+  overflow: auto;
+}

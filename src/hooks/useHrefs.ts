@@ -4,7 +4,6 @@ export const PATTERNS = {
   root: '/',
   login: '/login',
   register: '/register',
-  subscribe: '/subscribe',
   account: '/account',
   collections: '/xs',
   newCollections: '/home',
@@ -20,7 +19,6 @@ export const login = (redirectTo?: string) =>
     ? `${PATTERNS.login}?redirectTo=${encodeURIComponent(redirectTo)}`
     : PATTERNS.login
 export const register = () => PATTERNS.register
-export const subscribe = () => PATTERNS.subscribe
 export const account = () => PATTERNS.account
 export const collections = () => PATTERNS.collections
 export const collection = (id: string) => PATTERNS.collection.replace(':id', id)

@@ -1,2 +1,2 @@
 web: yarn start:prod
-graphql: yarn gql:types --watch
+graphql: yarn gql:codegen --watch

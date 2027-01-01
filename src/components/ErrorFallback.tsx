@@ -1,11 +1,10 @@
+import { ButtonLink, Joined, Cell, Notice } from '@auspices/iris'
 import React from 'react'
-import { Helmet } from 'react-helmet'
-import { Box, Cell, Stack } from '@auspices/eos'
 import { errorMessage, GraphQLError } from '../util/errors'
 import { useLocation } from 'react-router-dom'
 import { useHrefs } from '../hooks'
 
-const isDevelopment = process.env.NODE_ENV === 'development'
+const isDevelopment = import.meta.env.DEV
 
 export type ErrorFallbackProps = {
   error: Error & { graphQLErrors?: GraphQLError[] }
@@ -19,72 +18,50 @@ export const ErrorFallback: React.FC<ErrorFallbackProps> = ({
   const location = useLocation()
   const hrefs = useHrefs()
 
-  const errorStack = (error.stack || componentStack)
-    .trim()
-    .split('\n')
-    .map((line) => line.trim())
-    .join('\n')
-
-  const stackTrace = [
-    error.graphQLErrors && JSON.stringify(error.graphQLErrors, null, 2),
-    errorStack,
-  ]
-    .filter(Boolean)
-    .join('\n\n')
-
   const requireLogin = error.graphQLErrors?.some(
-    (err) => err.extensions.code === 'UNAUTHORIZED'
+    (err) => err.extensions?.code === 'UNAUTHORIZED'
   )
+  const destination = requireLogin
+    ? hrefs.login(location.pathname + location.search + location.hash)
+    : hrefs.root()
 
   return (
     <>
-      <Helmet>
-        <title>error</title>
-      </Helmet>
+      <title>error / auspices</title>
 
-      <Stack>
-        {error && (
-          <Cell as="h1" color="danger" borderColor="danger">
-            {errorMessage(error)}
-          </Cell>
-        )}
-
-        <Cell as="h2" color="danger" borderColor="danger">
-          <span>
+      <Joined direction="vertical" className="page-error">
+        <Joined>
+          <Notice role="alert" className="error-message grow">
+            {requireLogin ? 'log in to continue' : errorMessage(error)}
+          </Notice>
+          <ButtonLink href={destination}>
+            {requireLogin ? 'login' : 'go home'}
+          </ButtonLink>
+        </Joined>
+        {!requireLogin && (
+          <Cell size="medium" className="muted">
             could a version perhaps be false somewhat in the way a jigsaw puzzle
             can be wrongly put together, or a motor fail to run, a poster to
-            attract attention, or a camouflage to conceal?{' '}
-            {requireLogin ? (
-              <Box
-                as="a"
-                color="danger"
-                href={hrefs.login(
-                  [location.pathname, location.search].join('')
-                )}
-              >
-                login
-              </Box>
-            ) : (
-              <Box as="a" color="danger" href="/">
-                go home
-              </Box>
-            )}
-          </span>
-        </Cell>
-
-        {isDevelopment && (
-          <Cell
-            as="pre"
-            fontFamily="mono"
-            fontSize={0}
-            color="white"
-            backgroundColor="danger"
-            borderColor="danger"
-          >
-            {stackTrace}
+            attract attention, or a camouflage to conceal?
           </Cell>
         )}
-      </Stack>
+        {isDevelopment && !requireLogin && (
+          <Cell size="small">
+            <details>
+              <summary>error details</summary>
+              <pre>
+                {[
+                  error.graphQLErrors &&
+                    JSON.stringify(error.graphQLErrors, null, 2),
+                  error.stack || componentStack,
+                ]
+                  .filter(Boolean)
+                  .join('\n\n')}
+              </pre>
+            </details>
+          </Cell>
+        )}
+      </Joined>
     </>
   )
 }

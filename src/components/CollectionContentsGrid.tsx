@@ -1,18 +1,21 @@
-import React from 'react'
+import { Button } from '@auspices/iris'
+import { memo } from 'react'
 import { useQuery } from '@apollo/client'
+import { VirtualGrid, type TileLocation } from './VirtualGrid'
+import { useVisiblePage } from '../hooks/useVisiblePage'
 import { gql } from 'graphql-tag'
-import { Grid, GridProps, Loading, MultiSelect } from '@auspices/eos'
 import {
   COLLECTION_CONTENT_COLLECTION_FRAGMENT,
   COLLECTION_CONTENT_CONTENT_FRAGMENT,
   CollectionContent,
+  FileSkeleton,
 } from './CollectionContent'
 import {
-  CollectionContentsGridFragment,
   CollectionContentsGridQuery,
   CollectionContentsGridQueryVariables,
+  HomeContentsQuery,
+  HomeContentsQueryVariables,
 } from '../generated/graphql'
-import { useRefetch } from '../hooks'
 
 export const COLLECTION_CONTENTS_GRID_FRAGMENT = gql`
   fragment CollectionContentsGridFragment on Collection {
@@ -27,31 +30,6 @@ export const COLLECTION_CONTENTS_GRID_FRAGMENT = gql`
   ${COLLECTION_CONTENT_COLLECTION_FRAGMENT}
 `
 
-export type CollectionContentsGridProps = GridProps & {
-  collection: CollectionContentsGridFragment
-}
-
-export const CollectionContentsGrid: React.FC<CollectionContentsGridProps> = ({
-  collection,
-  ...rest
-}) => {
-  return (
-    // FIXME: @auspices/eos
-    // @ts-ignore
-    <MultiSelect>
-      <Grid {...rest}>
-        {collection.contents.map((content) => (
-          <CollectionContent
-            key={content.id}
-            collection={collection}
-            content={content}
-          />
-        ))}
-      </Grid>
-    </MultiSelect>
-  )
-}
-
 export const COLLECTION_CONTENTS_GRID_QUERY = gql`
   query CollectionContentsGridQuery($id: ID!, $page: Int, $per: Int) {
     me {
@@ -65,37 +43,79 @@ export const COLLECTION_CONTENTS_GRID_QUERY = gql`
   ${COLLECTION_CONTENTS_GRID_FRAGMENT}
 `
 
-type CollectionContentsGridPaginationContainerProps = GridProps & {
-  id: string
-  page: number
-  per: number
-}
+const HOME_CONTENTS_QUERY = gql`
+  query HomeContentsQuery($page: Int!, $per: Int!) {
+    me {
+      id
+      contents(page: $page, per: $per, sortBy: CREATED_AT_DESC) {
+        ...CollectionContentContentFragment
+      }
+    }
+  }
+  ${COLLECTION_CONTENT_CONTENT_FRAGMENT}
+`
 
-export const CollectionContentsGridPaginationContainer: React.FC<
-  CollectionContentsGridPaginationContainerProps
-> = ({ id, page, per, ...rest }) => {
-  const { data, loading, error, refetch } = useQuery<
-    CollectionContentsGridQuery,
-    CollectionContentsGridQueryVariables
-  >(COLLECTION_CONTENTS_GRID_QUERY, {
-    fetchPolicy: 'network-only',
-    variables: { id, page, per },
+type GridProps = { total: number; collectionId?: string; owner: string }
+
+export function CollectionContentsGrid({
+  collectionId,
+  total,
+  owner,
+}: GridProps) {
+  return (
+    <VirtualGrid
+      source={
+        collectionId
+          ? { kind: 'contents', owner, slug: collectionId }
+          : { kind: 'home', owner }
+      }
+      label="Contents"
+      total={total}
+    >
+      {(location) => <GridTile {...location} collectionId={collectionId} />}
+    </VirtualGrid>
+  )
+}
+type TileProps = TileLocation & {
+  collectionId?: string
+}
+const GridTile = memo(function GridTile({
+  index,
+  per,
+  collectionId,
+  selected,
+  select,
+  focusRef,
+}: TileProps) {
+  const { observe, offset, variables, fetchPolicy } = useVisiblePage(index, per)
+  // Apollo coalesces queries for all mounted tiles on the same page.
+  const { data, error, loading, refetch } = useQuery<
+    CollectionContentsGridQuery | HomeContentsQuery,
+    CollectionContentsGridQueryVariables | HomeContentsQueryVariables
+  >(collectionId ? COLLECTION_CONTENTS_GRID_QUERY : HOME_CONTENTS_QUERY, {
+    variables: collectionId ? { ...variables, id: collectionId } : variables,
+    fetchPolicy,
   })
-
-  // Sets refetch for adding/removing content from collection
-  useRefetch({ refetch })
-
-  if (error) {
-    throw error
-  }
-
-  if (loading || !data) {
-    return <Loading />
-  }
-
-  const {
-    me: { collection },
-  } = data
-
-  return <CollectionContentsGrid collection={collection} {...rest} />
-}
+  const me = data?.me
+  const collection = me && 'collection' in me ? me.collection : undefined
+  const content =
+    me && ('collection' in me ? me.collection.contents : me.contents)[offset]
+  return (
+    <div ref={observe} data-index={index} className="grid-tile">
+      {content ? (
+        <CollectionContent
+          key={content.id}
+          collection={collection}
+          item={content}
+          focusRef={focusRef}
+          selected={selected}
+          onSelect={(event) => select(index, event)}
+        />
+      ) : error && !loading ? (
+        <Button onClick={() => refetch()}>try again</Button>
+      ) : (
+        <FileSkeleton selected={selected} />
+      )}
+    </div>
+  )
+})

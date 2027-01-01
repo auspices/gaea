@@ -1,7 +1,6 @@
-const fetch = require('node-fetch')
 const fs = require('fs')
 
-fetch(process.env.REACT_APP_GRAPHQL_ENDPOINT, {
+fetch(process.env.VITE_GRAPHQL_ENDPOINT || process.env.REACT_APP_GRAPHQL_ENDPOINT, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({

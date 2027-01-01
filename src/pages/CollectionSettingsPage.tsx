@@ -1,22 +1,21 @@
-import React, { useCallback, useState } from 'react'
-import { gql } from 'graphql-tag'
-import { Link, useParams } from 'react-router-dom'
-import { useMutation, useQuery } from '@apollo/client'
 import {
-  Box,
+  Icon,
   Button,
-  Caret,
+  ButtonLink,
   Cell,
   Input,
-  Loading,
+  Joined,
   Stack,
-  Tooltip,
-  useAlerts,
-} from '@auspices/eos'
-import { Helmet } from 'react-helmet'
+  TextField,
+  useToast,
+} from '@auspices/iris'
+import React, { useCallback, useState } from 'react'
+import { gql } from 'graphql-tag'
+import { useParams } from 'react-router-dom'
+import { NavButton } from '../components/NavButton'
+import { useMutation, useSuspenseQuery } from '@apollo/client'
 import { useHrefs } from '../hooks'
 import { DeleteCollection } from '../components/DeleteCollection'
-import { Fieldset, FieldsetData } from '../components/Fieldset'
 import { errorMessage } from '../util/errors'
 import {
   CollectionSettingsPageQuery,
@@ -24,15 +23,14 @@ import {
   UpadateCollectionSettingsMutation,
 } from '../generated/graphql'
 import { BottomNav } from '../components/BottomNav'
-import { UnpublishCollectionButton } from '../components/UnpublishCollection'
-import { PublishCollectionButton } from '../components/PublishCollection'
+import { PublishingButtons } from '../components/PublishCollection'
 
 export const UPDATE_COLLECTION_SETTINGS_MUTATION = gql`
   mutation UpadateCollectionSettingsMutation($id: ID!, $title: String) {
     updateCollection(input: { id: $id, title: $title }) {
       collection {
         id
-        name
+        title
       }
     }
   }
@@ -62,7 +60,7 @@ enum Mode {
 
 export const CollectionSettingsPage: React.FC = () => {
   const { id = '' } = useParams()
-  const { data, loading, error, refetch } = useQuery<
+  const { data, refetch } = useSuspenseQuery<
     CollectionSettingsPageQuery,
     CollectionSettingsPageQueryVariables
   >(COLLECTION_SETTINGS_PAGE_QUERY, {
@@ -76,10 +74,10 @@ export const CollectionSettingsPage: React.FC = () => {
 
   const hrefs = useHrefs()
 
-  const { sendError, sendNotification } = useAlerts()
+  const { toast } = useToast()
 
   const [mode, setMode] = useState(Mode.Resting)
-  const [state, setState] = useState<FieldsetData>()
+  const [state, setState] = useState<string>()
 
   const handleSubmit = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
@@ -88,43 +86,24 @@ export const CollectionSettingsPage: React.FC = () => {
       if (mode !== Mode.Dirty) return
 
       setMode(Mode.Saving)
-      sendNotification({ body: 'saving' })
+      toast({ title: 'saving' })
 
       try {
         await updateCollectionSettings({
-          variables: { id, title: state?.title },
+          variables: { id, title: state },
         })
         setMode(Mode.Resting)
-        sendNotification({ body: 'updated' })
-        refetch()
+        toast({ title: 'updated' })
+        React.startTransition(() => {
+          void refetch()
+        })
       } catch (err) {
-        sendError({ body: errorMessage(err) })
+        toast({ tone: 'error', title: errorMessage(err) })
         setMode(Mode.Dirty)
       }
     },
-    [
-      id,
-      mode,
-      refetch,
-      sendError,
-      sendNotification,
-      state,
-      updateCollectionSettings,
-    ]
+    [id, mode, refetch, toast, state, updateCollectionSettings]
   )
-
-  const handleChange = useCallback((data: FieldsetData) => {
-    setMode(Mode.Dirty)
-    setState(data)
-  }, [])
-
-  if (error) {
-    throw error
-  }
-
-  if (loading || !data) {
-    return <Loading />
-  }
 
   const {
     me,
@@ -133,115 +112,74 @@ export const CollectionSettingsPage: React.FC = () => {
 
   return (
     <>
-      <Helmet>
-        <title>{['settings', collection.title].join(' / ')}</title>
-      </Helmet>
+      <title>{['settings', collection.title, 'auspices'].join(' / ')}</title>
 
-      <Stack flex="1">
-        <Stack direction={['vertical', 'vertical', 'horizontal']}>
-          <Stack direction="horizontal">
-            <Button as={Link} to={hrefs.collections()}>
-              <Caret direction="left" mr={3} />
-              {me.username}
-            </Button>
-
-            <Button as={Link} to={hrefs.collection(collection.slug)} flex="1">
-              <Caret direction="left" mr={3} />
-              {collection.title}
-            </Button>
-          </Stack>
-
-          <Cell as="h1" flex="1">
-            settings
-          </Cell>
-        </Stack>
-
-        <Stack
-          // @ts-ignore
-          as="form"
-          onSubmit={handleSubmit}
-        >
-          <Fieldset
-            data={{ title: collection.title }}
-            onChange={handleChange}
-          />
-
-          <Button width="100%" type="submit" disabled={mode !== Mode.Dirty}>
-            {
-              {
-                [Mode.Resting]: 'save',
-                [Mode.Dirty]: 'save',
-                [Mode.Saving]: 'saving',
-              }[mode]
-            }
-          </Button>
-        </Stack>
-
-        <Stack mt={8}>
-          {collection.key ? (
-            <Stack>
-              <Input
-                value={`https://atlas.auspic.es/graph/${collection.key}`}
-                disabled
-              />
-
-              <Stack direction={['vertical', 'vertical', 'horizontal']}>
-                <Button
-                  key="data"
-                  as="a"
-                  href={hrefs.data(collection.key)}
-                  target="_blank"
-                  flex={1}
-                >
-                  open graphql endpoint in glyph
-                </Button>
-
-                <Box flex={1}>
-                  <Tooltip
-                    label="unpublishing will disable the graphql endpoint; re-enabling it will change the key"
-                    placement="bottom"
-                  >
-                    <UnpublishCollectionButton
-                      width="100%"
-                      id={collection.id}
-                    />
-                  </Tooltip>
-                </Box>
-
-                <Box flex={1}>
-                  <Tooltip
-                    label="re-publshing will regenerate and change the key; breaking any existing integrations"
-                    placement="bottom"
-                  >
-                    <PublishCollectionButton
-                      width="100%"
-                      id={collection.id}
-                      regenerate
-                    />
-                  </Tooltip>
-                </Box>
-              </Stack>
-            </Stack>
-          ) : (
-            <Stack>
-              <Tooltip
-                label="publishing will expose a publicly available graphql endpoint"
-                placement="bottom"
+      <Stack className="grow">
+        <Joined direction="vertical">
+          <Joined direction="responsive">
+            <Joined className="grow">
+              <NavButton to={hrefs.collections()}>
+                <Icon name="left" />
+                {me.username}
+              </NavButton>
+              <NavButton
+                className="grow"
+                to={hrefs.collection(collection.slug)}
               >
-                <PublishCollectionButton id={collection.id} />
-              </Tooltip>
-            </Stack>
-          )}
-        </Stack>
+                <Icon name="left" />
+                {collection.title}
+              </NavButton>
+            </Joined>
+            <Cell className="grow">settings</Cell>
+          </Joined>
+          <form onSubmit={handleSubmit}>
+            <Joined direction="vertical">
+              <TextField
+                label="title"
+                name="title"
+                required
+                value={state ?? collection.title}
+                disabled={mode === Mode.Saving}
+                onChange={(event) => {
+                  setMode(Mode.Dirty)
+                  setState(event.target.value)
+                }}
+              />
+              <Button type="submit" disabled={mode !== Mode.Dirty}>
+                {mode === Mode.Saving ? 'saving' : 'save'}
+              </Button>
+            </Joined>
+          </form>
+        </Joined>
+        {collection.key ? (
+          <Joined direction="vertical">
+            <Input
+              aria-label="GraphQL endpoint"
+              value={'https://atlas.auspic.es/graph/' + collection.key}
+              readOnly
+            />
+            <Joined direction="responsive" equal>
+              <ButtonLink
+                href={hrefs.data(collection.key)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                open graphql endpoint in glyph
+              </ButtonLink>
+              <PublishingButtons
+                key={collection.key}
+                id={collection.id}
+                published
+              />
+            </Joined>
+          </Joined>
+        ) : (
+          <PublishingButtons id={collection.id} published={false} />
+        )}
+        <BottomNav>
+          <DeleteCollection id={id} confirmation={collection.title} />
+        </BottomNav>
       </Stack>
-
-      <BottomNav>
-        <DeleteCollection
-          width="100%"
-          id={id}
-          confirmation={collection.title}
-        />
-      </BottomNav>
     </>
   )
 }

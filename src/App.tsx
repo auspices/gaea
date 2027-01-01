@@ -1,82 +1,35 @@
-import React from 'react'
-import { Helmet } from 'react-helmet'
 import { ApolloProvider } from '@apollo/client'
 import { BrowserRouter } from 'react-router-dom'
-import { ThemeProvider } from 'styled-components'
-import {
-  Alerts,
-  AlertsProvider,
-  Box,
-  GlobalStyles,
-  ThemerProvider,
-  useThemer,
-} from '@auspices/eos'
-import {
-  ContextualRefsProvider,
-  PaginationProvider,
-  RefetchProvider,
-} from './hooks'
+import { ContextualRefsProvider, RefetchProvider } from './hooks'
 import { initClient } from './apollo/initClient'
 import { Routes } from './Routes'
-import { Z } from './util/zIndexes'
+import { Suspense } from 'react'
+import { LoadingCell, Toaster } from '@auspices/iris'
 import { Locus, LocusProvider } from './components/Locus'
 
 const client = initClient()
 
-const App = () => {
-  const { theme } = useThemer()
-
+export default function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <RefetchProvider>
-        <AlertsProvider>
-          <Box
-            display="flex"
-            flexDirection="column"
-            p={[0, 0, 2, 4]}
-            minHeight="100vh"
-          >
-            <GlobalStyles />
-
-            <Alerts
-              position="fixed"
-              bottom={4}
-              right={4}
-              width="20rem"
-              zIndex={Z.ALERTS}
-            />
-
-            <Routes />
-
-            <Locus />
-          </Box>
-        </AlertsProvider>
-      </RefetchProvider>
-    </ThemeProvider>
-  )
-}
-
-const init = () => {
-  return (
-    <BrowserRouter>
+    <BrowserRouter
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
       <ApolloProvider client={client}>
         <ContextualRefsProvider>
-          <PaginationProvider>
-            <LocusProvider>
-              <ThemerProvider>
-                <Helmet
-                  defaultTitle="loading / auspices"
-                  titleTemplate="%s / auspices"
-                />
-
-                <App />
-              </ThemerProvider>
-            </LocusProvider>
-          </PaginationProvider>
+          <LocusProvider>
+            <RefetchProvider>
+              <Toaster>
+                {/* The router transitions between pages. Keep the current view
+                    mounted while the destination's query is pending. */}
+                <Suspense fallback={<LoadingCell />}>
+                  <Routes />
+                </Suspense>
+                <Locus />
+              </Toaster>
+            </RefetchProvider>
+          </LocusProvider>
         </ContextualRefsProvider>
       </ApolloProvider>
     </BrowserRouter>
   )
 }
-
-export default init

@@ -1,17 +1,24 @@
+import {
+  Button,
+  ClearableInput,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogClose,
+  Joined,
+  useToast,
+} from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
-import { Button, ClearableInput, useAlerts, useConfirm } from '@auspices/eos'
 import { useContextualRef, useHrefs } from '../hooks'
 import { errorMessage } from '../util/errors'
-import { Form } from './Form'
 import { COLLECTION_STUB_FRAGMENT } from './CollectionStub'
 import {
   CreateCollectionMutation,
   CreateCollectionMutationVariables,
 } from '../generated/graphql'
-import { Z } from '../util/zIndexes'
 import { AUTOFOCUS } from '../util/autoFocus'
 
 export const CREATE_COLLECTION_MUTATION = gql`
@@ -39,7 +46,6 @@ export type CreateCollectionProps = {
 
 export const CreateCollection: React.FC<CreateCollectionProps> = ({
   onChange,
-  ...rest
 }) => {
   const [createCollection] = useMutation<
     CreateCollectionMutation,
@@ -51,7 +57,7 @@ export const CreateCollection: React.FC<CreateCollectionProps> = ({
 
   const { setContextualRef } = useContextualRef()
 
-  const { sendNotification, sendError } = useAlerts()
+  const { toast } = useToast()
 
   const [mode, setMode] = useState(Mode.Resting)
   const [value, setValue] = useState('')
@@ -70,60 +76,57 @@ export const CreateCollection: React.FC<CreateCollectionProps> = ({
     try {
       const { data } = await createCollection({ variables: { title: value } })
       const { collection } = data!.createCollection!
-      sendNotification({ body: `successfully created ${collection.title}` })
+      toast({ title: `successfully created ${collection.title}` })
       navigate(hrefs.collection(collection.slug))
     } catch (err) {
       setMode(Mode.Error)
-      sendError({ body: errorMessage(err) })
+      toast({ tone: 'error', title: errorMessage(err) })
     }
-  }, [createCollection, navigate, hrefs, sendError, sendNotification, value])
+  }, [createCollection, navigate, hrefs, toast, value])
 
-  const { requestConfirmation, Confirmation } = useConfirm({
-    onConfirm: handleConfirm,
-  })
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    requestConfirmation()
-  }
-
+  const [confirming, setConfirming] = useState(false)
   return (
     <>
-      <Form onSubmit={handleSubmit} {...rest}>
-        <ClearableInput
-          ref={setContextualRef('primaryInput')}
-          name="title"
-          placeholder="find or create collection"
-          onChange={handleChange}
-          disabled={mode === Mode.Creating}
-          required
-          autoFocus={AUTOFOCUS}
-          autoComplete="off"
-          title=""
-          borderWidth={0}
-          width={0}
-          flex={1}
-        />
-
-        {value !== '' && (
-          <Button
-            borderWidth={0}
-            borderLeft="1px solid"
-            type="submit"
+      <form
+        className="grow"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (value.trim()) setConfirming(true)
+        }}
+      >
+        <Joined>
+          <ClearableInput
+            ref={setContextualRef('primaryInput')}
+            name="title"
+            placeholder="find or create"
+            aria-label="Find or create collection"
+            value={value}
+            onValueChange={handleChange}
             disabled={mode === Mode.Creating}
-          >
-            {
-              {
-                [Mode.Resting]: 'add',
-                [Mode.Creating]: 'adding',
-                [Mode.Error]: 'error',
-              }[mode]
-            }
-          </Button>
-        )}
-      </Form>
-
-      <Confirmation zIndex={Z.MODAL}>{`create “${value}”`}</Confirmation>
+            required
+            autoFocus={AUTOFOCUS}
+            autoComplete="off"
+          />
+          {value !== '' && (
+            <Button type="submit" disabled={mode === Mode.Creating}>
+              add
+            </Button>
+          )}
+        </Joined>
+      </form>
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>create “{value}”</DialogTitle>
+          <Joined equal>
+            <DialogClose asChild>
+              <Button>cancel</Button>
+            </DialogClose>
+            <Button onClick={handleConfirm} disabled={mode === Mode.Creating}>
+              {mode === Mode.Creating ? 'creating' : 'create'}
+            </Button>
+          </Joined>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

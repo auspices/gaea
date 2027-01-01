@@ -1,5 +1,5 @@
+import { Joined, JoinedProps, Button } from '@auspices/iris'
 import React, { useCallback, useMemo } from 'react'
-import { Button, Stack, StackProps } from '@auspices/eos'
 import { useKeyboardListNavigation } from 'use-keyboard-list-navigation'
 import { useContextualRef, useCreateAndAddCollection } from '../../hooks'
 
@@ -8,22 +8,17 @@ export type AddToCollectionExtendedOption = {
   onClick(): void
 }
 
-export type AddToCollectionExtendedOptionsProps = StackProps & {
+export type AddToCollectionExtendedOptionsProps = JoinedProps & {
   value: string
   collections: { id: number; name: string }[]
   onDone(): void
 }
 
-export const AddToCollectionExtendedOptions: React.FC<AddToCollectionExtendedOptionsProps> = ({
-  value,
-  collections,
-  onDone,
-  ...rest
-}) => {
-  const {
-    addCollectionToCollection,
-    createAndAddCollectionToCollection,
-  } = useCreateAndAddCollection()
+export const AddToCollectionExtendedOptions: React.FC<
+  AddToCollectionExtendedOptionsProps
+> = ({ value, collections, onDone, ...rest }) => {
+  const { addCollectionToCollection, createAndAddCollectionToCollection } =
+    useCreateAndAddCollection()
 
   const { getContextualRef } = useContextualRef()
   const inputRef = getContextualRef('collectionInput')
@@ -72,12 +67,16 @@ export const AddToCollectionExtendedOptions: React.FC<AddToCollectionExtendedOpt
   })
 
   return (
-    <Stack {...rest}>
+    <Joined direction="vertical" {...rest}>
       {list.map((option, i) => (
-        <Button key={i} highlighted={index === i} onClick={option.onClick}>
+        <Button
+          key={i}
+          data-highlighted={index === i || undefined}
+          onClick={option.onClick}
+        >
           {option.label}
         </Button>
       ))}
-    </Stack>
+    </Joined>
   )
 }

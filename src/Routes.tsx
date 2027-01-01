@@ -9,9 +9,7 @@ import { CollectionPage } from './pages/CollectionPage'
 import { CollectionSettingsPage } from './pages/CollectionSettingsPage'
 import { ContentPage } from './pages/ContentPage'
 import { AccountPage } from './pages/AccountPage'
-import { SubscribePage } from './pages/SubscribePage'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { CreditCardProvider } from './components/CreditCard'
 import { CapturePage } from './pages/CapturePage'
 import { HomePage } from './pages/HomePage'
 
@@ -43,17 +41,6 @@ export const Routes = () => {
         element={
           <ErrorBoundary>
             <RegisterPage />
-          </ErrorBoundary>
-        }
-      />
-
-      <Route
-        path={PATTERNS.subscribe}
-        element={
-          <ErrorBoundary>
-            <CreditCardProvider>
-              <SubscribePage />
-            </CreditCardProvider>
           </ErrorBoundary>
         }
       />
