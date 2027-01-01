@@ -131,7 +131,7 @@ function unpack({ me }: PageData) {
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export type Progress = {
-  phase: 'checking' | 'applying'
+  phase: 'checking' | 'applying' | 'refreshing'
   done: number
   total: number
 }
@@ -320,6 +320,12 @@ export async function runBatch(run: Run) {
         break
     }
   }
+  if (wrote)
+    report({
+      phase: 'refreshing',
+      done: completed + skipped + failures.length,
+      total,
+    })
   return {
     completed,
     skipped,

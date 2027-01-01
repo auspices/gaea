@@ -145,7 +145,9 @@ export function GridActions({ clear, refresh, ...selection }: Props) {
           {progress ? (
             <>
               <DialogTitle aria-live="polite">
-                {stopping
+                {progress.phase === 'refreshing'
+                  ? 'refreshing'
+                  : stopping
                   ? 'stopping'
                   : progress.phase === 'checking'
                   ? 'checking selection'
@@ -158,7 +160,7 @@ export function GridActions({ clear, refresh, ...selection }: Props) {
                 value={progress.done}
               />
               <Button
-                disabled={stopping}
+                disabled={stopping || progress.phase === 'refreshing'}
                 onClick={() => {
                   setStopping(true)
                   controller.current?.abort()

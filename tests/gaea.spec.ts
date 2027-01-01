@@ -811,3 +811,57 @@ test.describe('touch selection', () => {
     )
   })
 })
+
+test('bulk unpublish skips collections without an endpoint', async ({
+  page,
+}) => {
+  const calls = await mockAtlas(page, 2, 3)
+  await page.route('**/graphql', (route) => {
+    if (
+      route.request().postDataJSON().operationName ===
+      'SelectedCollectionsQuery'
+    ) {
+      return route.fulfill({
+        json: {
+          data: {
+            me: {
+              id: 2,
+              counts: { collections: 3 },
+              collections: [
+                { id: 1, key: null },
+                { id: 2, key: 'active' },
+                { id: 3, key: null },
+              ],
+            },
+          },
+        },
+      })
+    }
+    return route.fallback()
+  })
+  await page.goto('/xs')
+  await page.locator('.iris-file').first().click()
+  await page.keyboard.press('Meta+a')
+  const dialog = await chooseAction(page, 'unpublish')
+  expect(calls('UnpublishCollectionMutation')).toHaveLength(0)
+  await dialog.getByRole('button', { name: 'unpublish' }).click()
+  await expect(page.getByText('1 completed, 2 skipped').first()).toBeVisible()
+  expect(calls('UnpublishCollectionMutation')).toEqual([{ id: '2' }])
+})
+
+test('bulk add on home uses the global contents order', async ({ page }) => {
+  const calls = await mockAtlas(page, 4, 2)
+  await page.goto('/home')
+  const tiles = page.locator('.iris-file')
+  await tiles.first().click()
+  await tiles.nth(2).click({ modifiers: ['Meta'] })
+  const dialog = await chooseAction(page, 'add to collection')
+  await dialog.getByRole('button', { name: 'Collection 0' }).click()
+  await expect(page.getByText('2 completed').first()).toBeVisible()
+  expect(calls('SelectedHomeQuery')).toHaveLength(1)
+  expect(
+    calls('AddEntityFromContentToCollectionMutation').map(
+      (item) => item.contentId
+    )
+  ).toEqual(['12', '10'])
+})
