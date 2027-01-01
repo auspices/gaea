@@ -174,13 +174,12 @@ body {
   display: block;
   background: var(--iris-hint);
 }
-.thumb:has(img[data-loaded]) {
+.thumb:has(img[data-loaded], .iris-placeholder) {
   background: transparent;
 }
 .iris-placeholder {
-  color: var(--iris-hint);
+  color: var(--iris-tertiary);
   border-color: currentColor;
-  background: var(--iris-background);
 }
 .preview {
   display: flex;
