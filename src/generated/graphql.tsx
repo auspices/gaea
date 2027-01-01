@@ -1273,38 +1273,6 @@ export type RegisterPageMutationVariables = Exact<{
 
 export type RegisterPageMutation = { __typename?: 'Mutation', register?: { __typename?: 'RegisterPayload', jwt: string, user: { __typename?: 'User', id: number, slug: string } } | null };
 
-export type SubscribePageFragment = { __typename?: 'User', customer: { __typename?: 'Customer', id: string, subscriptions: Array<{ __typename?: 'Subscription', id: string, currentPeriodEndAt: string, cancelAtPeriodEnd: boolean }>, plans: Array<{ __typename?: 'Plan', id: string, interval: PlanInterval, amount: string }> } };
-
-export type SubscribePagePlanFragment = { __typename?: 'Plan', id: string, interval: PlanInterval, amount: string };
-
-export type SubscribePageQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type SubscribePageQuery = { __typename?: 'Query', me: { __typename?: 'User', customer: { __typename?: 'Customer', id: string, subscriptions: Array<{ __typename?: 'Subscription', id: string, currentPeriodEndAt: string, cancelAtPeriodEnd: boolean }>, plans: Array<{ __typename?: 'Plan', id: string, interval: PlanInterval, amount: string }> } } };
-
-export type SubscribeMutationVariables = Exact<{
-  priceId: Scalars['String'];
-  paymentMethodId: Scalars['String'];
-}>;
-
-
-export type SubscribeMutation = { __typename?: 'Mutation', subscribeToProduct?: { __typename?: 'SubscribeToProductPayload', user: { __typename?: 'User', customer: { __typename?: 'Customer', id: string, subscriptions: Array<{ __typename?: 'Subscription', id: string, currentPeriodEndAt: string, cancelAtPeriodEnd: boolean }>, plans: Array<{ __typename?: 'Plan', id: string, interval: PlanInterval, amount: string }> } } } | null };
-
-export type UnsubscribeMutationVariables = Exact<{
-  subscriptionId: Scalars['String'];
-}>;
-
-
-export type UnsubscribeMutation = { __typename?: 'Mutation', unsubscribeFromProduct?: { __typename?: 'UnsubscribeFromProductPayload', user: { __typename?: 'User', customer: { __typename?: 'Customer', id: string, subscriptions: Array<{ __typename?: 'Subscription', id: string, currentPeriodEndAt: string, cancelAtPeriodEnd: boolean }>, plans: Array<{ __typename?: 'Plan', id: string, interval: PlanInterval, amount: string }> } } } | null };
-
-export type ReactivateMutationVariables = Exact<{
-  subscriptionId: Scalars['String'];
-}>;
-
-
-export type ReactivateMutation = { __typename?: 'Mutation', reactivateProductSubscription?: { __typename?: 'ReactivateProductSubscriptionPayload', user: { __typename?: 'User', customer: { __typename?: 'Customer', id: string, subscriptions: Array<{ __typename?: 'Subscription', id: string, currentPeriodEndAt: string, cancelAtPeriodEnd: boolean }>, plans: Array<{ __typename?: 'Plan', id: string, interval: PlanInterval, amount: string }> } } } | null };
-
-
       export interface PossibleTypesResultData {
         possibleTypes: {
           [key: string]: string[]
