@@ -17,6 +17,12 @@
   --external: light-dark(#0000d9, #1c8bf2);
   color-scheme: light dark;
 }
+:root[data-iris-theme='light'] {
+  color-scheme: light;
+}
+:root[data-iris-theme='dark'] {
+  color-scheme: dark;
+}
 @media (min-width: 48em) {
   :root {
     --inset: 0.25rem;

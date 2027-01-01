@@ -1,4 +1,6 @@
-import { Button, Joined, LoadingCell } from '@auspices/iris'
+import { NavButton } from '../components/NavButton'
+import { HREFS } from '../hooks/useHrefs'
+import { Joined, LoadingCell } from '@auspices/iris'
 import { useQuery } from '@apollo/client'
 import { gql } from 'graphql-tag'
 import { usePagination } from '../hooks'
@@ -43,9 +45,10 @@ export const HomePage = () => {
 
   return (
     <>
+      <title>{[username, 'auspices'].join(' / ')}</title>
       <div className="home">
         <Joined>
-          <Button>{username}</Button>
+          <NavButton to={HREFS.collections()}>{username}</NavButton>
 
           <CreateCollection onChange={setQuery} />
         </Joined>

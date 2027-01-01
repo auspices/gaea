@@ -59,7 +59,8 @@ async function mockAtlas(page: Page) {
     }
     const data = {
       me,
-      filtered: me,
+      filtered:
+        request.variables.query === 'missing' ? { ...me, collections: [] } : me,
       removeFromCollection: { collection },
       updateCollection: { collection },
       addToCollection: { collection, content: items[0] },
@@ -162,6 +163,32 @@ test('command palette search navigates to a collection', async ({ page }) => {
   await expect(page.getByText('Examples')).toBeVisible()
   await page.keyboard.press('Meta+k')
   await page.getByPlaceholder('type a command, search...').fill('exam')
-  await page.getByRole('dialog').getByText('Examples').click()
+  const result = page.getByRole('dialog').getByText('Examples')
+  await expect(result).toBeVisible()
+  const input = page.getByPlaceholder('type a command, search...')
+  await input.fill('missing')
+  await expect(result).toHaveCount(0)
+  await input.fill('exam')
+  await result.click()
   await expect(page).toHaveURL('/xs/examples')
+})
+
+test('saved theme follows the account setting across reloads', async ({
+  page,
+}) => {
+  await mockAtlas(page)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/account')
+  await page.getByText('Dark', { exact: true }).click()
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  await page.reload()
+  await expect(page.locator('body')).toHaveCSS(
+    'background-color',
+    'rgb(0, 0, 0)'
+  )
+  await page.getByText('System', { exact: true }).click()
+  await expect(page.locator('body')).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)'
+  )
 })

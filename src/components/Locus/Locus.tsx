@@ -4,7 +4,7 @@ import {
   DialogTitle,
   VisuallyHidden,
 } from '@auspices/iris'
-import React, { Suspense, useCallback, useEffect, useState } from 'react'
+import React, { Suspense, useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { gql } from 'graphql-tag'
 import { useLazyQuery } from '@apollo/client'
@@ -55,7 +55,7 @@ export const Locus: React.FC = () => {
 
   const { handleClose } = useLocusToggle()
 
-  const [getCollections, { loading, data, error }] = useLazyQuery<
+  const [getCollections, { loading, data, error, variables }] = useLazyQuery<
     LocusCollectionsQuery,
     LocusCollectionsQueryVariables
   >(LOCUS_COLLECTIONS_QUERY)
@@ -115,39 +115,23 @@ export const Locus: React.FC = () => {
     }),
   ]
 
-  const [searchResults, setSearchResults] = useState<LocusOption[]>([])
-  const [dynamicOptions, setDynamicOptions] = useState<LocusOption[]>([])
-
-  const handleChange = useCallback(
-    (query: string) => {
-      if (query === '') {
-        setSearchResults([])
-        setDynamicOptions([])
-        return
-      }
-
-      setDynamicOptions([
-        ...addCommand(!!matches.collection, {
-          key: query,
-          label: (
-            <>
-              create and add <u>{query}</u> to the current collection
-            </>
-          ),
-          kind: Kind.MUTATION,
-          onClick: (done) => {
-            dispatch({ type: 'STATUS', payload: Status.Busy })
-            createAndAddCollectionToCollection(query).then(() => {
-              dispatch({ type: 'STATUS', payload: Status.Resting })
-              done()
-            })
-          },
-        }),
-      ])
+  const [query, setQuery] = useState('')
+  const dynamicOptions = addCommand(Boolean(query && matches.collection), {
+    key: query,
+    label: (
+      <>
+        create and add <u>{query}</u> to the current collection
+      </>
+    ),
+    kind: Kind.MUTATION,
+    onClick: (done) => {
+      dispatch({ type: 'STATUS', payload: Status.Busy })
+      createAndAddCollectionToCollection(query).then(() => {
+        dispatch({ type: 'STATUS', payload: Status.Resting })
+        done()
+      })
     },
-    [createAndAddCollectionToCollection, dispatch, matches.collection]
-  )
-
+  })
   const handleDebouncedChange = useCallback(
     (debouncedQuery: string) => {
       if (debouncedQuery === '') return
@@ -156,112 +140,96 @@ export const Locus: React.FC = () => {
     [getCollections]
   )
 
-  useEffect(() => {
-    if (error || loading || !data) return
-
-    const {
-      filtered: { collections },
-    } = data
-
-    if (collections.length === 0) return
-
-    setSearchResults(
-      collections.flatMap(({ title, slug }, i) => {
-        return [
-          // Add collection to collection
-          ...addCommand((i === 0 || i === 1) && !!matches.collection, {
-            key: title,
-            label: (
-              <>
-                add <u>{title}</u> to the current collection
-              </>
-            ),
-            kind: Kind.MUTATION,
-            onClick: (done) => {
-              dispatch({ type: 'STATUS', payload: Status.Busy })
-              addEntityToCollection(
-                matches.collection!.params.id!,
-                slug,
-                EntityTypes.Collection
-              ).then(() => {
-                dispatch({ type: 'STATUS', payload: Status.Resting })
-                done()
-              })
-            },
-          }),
-
-          // Add current collection to the specified collection
-          ...addCommand((i === 0 || i === 1) && !!matches.collection, {
-            key: title,
-            label: (
-              <>
-                add this to <u>{title}</u>
-              </>
-            ),
-            kind: Kind.MUTATION,
-            onClick: (done) => {
-              dispatch({ type: 'STATUS', payload: Status.Busy })
-              addEntityToCollection(
-                slug,
-                matches.collection!.params.id!,
-                EntityTypes.Collection
-              ).then(() => {
-                dispatch({ type: 'STATUS', payload: Status.Resting })
-                done()
-              })
-            },
-          }),
-
-          // Add entity to collection
-          ...addCommand((i === 0 || i === 1) && !!matches.content, {
-            key: title,
-            label: (
-              <>
-                add this to <u>{title}</u>
-              </>
-            ),
-            kind: Kind.MUTATION,
-            onClick: (done) => {
-              dispatch({ type: 'STATUS', payload: Status.Busy })
-              addEntityFromContentToCollection(
-                slug,
-                matches.content!.params.id!
-              ).then(() => {
-                dispatch({ type: 'STATUS', payload: Status.Resting })
-                done()
-              })
-            },
-          }),
-
-          {
-            key: title,
-            label: (
-              <>
-                go to&nbsp;<u>{title}</u>
-              </>
-            ),
-            kind: Kind.SEARCH,
-            onClick: (done) => {
-              navigate(hrefs.collection(slug))
-              done()
-            },
-          },
-        ]
-      })
-    )
-  }, [
-    addEntityFromContentToCollection,
-    addEntityToCollection,
-    data,
-    dispatch,
-    error,
-    loading,
-    matches.collection,
-    matches.content,
-    navigate,
-  ])
-
   if (visibility === Visibility.Resting) return null
+
+  const collections =
+    query && query === variables?.query && !loading && !error
+      ? data?.filtered.collections ?? []
+      : []
+  const searchResults: LocusOption[] = collections.flatMap(
+    ({ title, slug }, i) => {
+      return [
+        // Add collection to collection
+        ...addCommand((i === 0 || i === 1) && !!matches.collection, {
+          key: title,
+          label: (
+            <>
+              add <u>{title}</u> to the current collection
+            </>
+          ),
+          kind: Kind.MUTATION,
+          onClick: (done) => {
+            dispatch({ type: 'STATUS', payload: Status.Busy })
+            addEntityToCollection(
+              matches.collection!.params.id!,
+              slug,
+              EntityTypes.Collection
+            ).then(() => {
+              dispatch({ type: 'STATUS', payload: Status.Resting })
+              done()
+            })
+          },
+        }),
+
+        // Add current collection to the specified collection
+        ...addCommand((i === 0 || i === 1) && !!matches.collection, {
+          key: title,
+          label: (
+            <>
+              add this to <u>{title}</u>
+            </>
+          ),
+          kind: Kind.MUTATION,
+          onClick: (done) => {
+            dispatch({ type: 'STATUS', payload: Status.Busy })
+            addEntityToCollection(
+              slug,
+              matches.collection!.params.id!,
+              EntityTypes.Collection
+            ).then(() => {
+              dispatch({ type: 'STATUS', payload: Status.Resting })
+              done()
+            })
+          },
+        }),
+
+        // Add entity to collection
+        ...addCommand((i === 0 || i === 1) && !!matches.content, {
+          key: title,
+          label: (
+            <>
+              add this to <u>{title}</u>
+            </>
+          ),
+          kind: Kind.MUTATION,
+          onClick: (done) => {
+            dispatch({ type: 'STATUS', payload: Status.Busy })
+            addEntityFromContentToCollection(
+              slug,
+              matches.content!.params.id!
+            ).then(() => {
+              dispatch({ type: 'STATUS', payload: Status.Resting })
+              done()
+            })
+          },
+        }),
+
+        {
+          key: title,
+          label: (
+            <>
+              go to&nbsp;<u>{title}</u>
+            </>
+          ),
+          kind: Kind.SEARCH,
+          onClick: (done) => {
+            navigate(hrefs.collection(slug))
+            done()
+          },
+        },
+      ]
+    }
+  )
 
   return (
     <Dialog
@@ -278,7 +246,7 @@ export const Locus: React.FC = () => {
           {status === Status.Resting ? (
             <LocusMenu
               options={[...defaultOptions, ...dynamicOptions, ...searchResults]}
-              onChange={handleChange}
+              onChange={setQuery}
               onDebouncedChange={handleDebouncedChange}
               onEnter={handleClose}
             />

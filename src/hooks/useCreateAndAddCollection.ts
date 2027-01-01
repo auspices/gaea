@@ -88,7 +88,7 @@ export const useCreateAndAddCollection = () => {
         toast({ title: `creating ${title}` })
         const { id, name } = await handleCreateCollectionToAdd(title)
         toast({ title: `successfully created ${title}` })
-        handleAddCollectionToCollection(id, name)
+        await handleAddCollectionToCollection(id, name)
       } catch (err) {
         toast({ tone: 'error', title: errorMessage(err) })
       }
