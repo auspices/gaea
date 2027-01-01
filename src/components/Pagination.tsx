@@ -11,7 +11,7 @@ import { usePagination } from '../hooks'
 
 export const Pagination: React.FC<
   PaginationProps & { href: string; per: number }
-> = ({ total, page, interval, per, href, ...rest }) => {
+> = ({ total, page: _page, interval: _interval, per, href, ...rest }) => {
   const {
     current,
     head,

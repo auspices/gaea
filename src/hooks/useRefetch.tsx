@@ -56,7 +56,7 @@ export const useRefetch = ({
       // Rather than resetting it on route changes, attempt to invoke the
       // last reference and resolve if we fail.
       return (refetch?.current ?? DEFAULT_REFETCH)()
-    } catch (error) {
+    } catch {
       return Promise.resolve()
     }
   }, [refetch])

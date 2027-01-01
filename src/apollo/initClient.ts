@@ -9,7 +9,7 @@ import { onError } from '@apollo/client/link/error'
 import jwtDecode from 'jwt-decode'
 
 const httpLink = createHttpLink({
-  uri: process.env.REACT_APP_GRAPHQL_ENDPOINT,
+  uri: import.meta.env.VITE_GRAPHQL_ENDPOINT,
 })
 
 const authLink = setContext((_, { headers }) => {

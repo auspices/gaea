@@ -5,7 +5,7 @@ import { errorMessage, GraphQLError } from '../util/errors'
 import { useLocation } from 'react-router-dom'
 import { useHrefs } from '../hooks'
 
-const isDevelopment = process.env.NODE_ENV === 'development'
+const isDevelopment = import.meta.env.DEV
 
 export type ErrorFallbackProps = {
   error: Error & { graphQLErrors?: GraphQLError[] }

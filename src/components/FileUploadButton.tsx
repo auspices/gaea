@@ -46,7 +46,7 @@ type FileUploadButtonProps = {
 
 export const FileUploadButton: React.FC<FileUploadButtonProps> = ({
   onUpload,
-  onComplete,
+  onComplete: _onComplete,
   ...rest
 }) => {
   const { sendNotification, sendError } = useAlerts()

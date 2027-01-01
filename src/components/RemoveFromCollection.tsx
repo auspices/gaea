@@ -34,7 +34,12 @@ type RemoveFromCollectionProps = PaneOptionProps & {
 
 export const RemoveFromCollection = React.forwardRef(
   (
-    { children, contentId, collectionId, ...rest }: RemoveFromCollectionProps,
+    {
+      children,
+      contentId,
+      collectionId: _collectionId,
+      ...rest
+    }: RemoveFromCollectionProps,
     forwardedRef: React.Ref<HTMLButtonElement>
   ) => {
     const [mode, setMode] = useState(Mode.Resting)
