@@ -18,10 +18,16 @@ Open http://localhost:3000. The local command expects Atlas at http://localhost:
 
 **`yarn dev` uses production Atlas by default.** To choose another endpoint, set `VITE_GRAPHQL_ENDPOINT` in `.env.local`. The build also accepts the older `REACT_APP_GRAPHQL_ENDPOINT` setting. Both values are public in the browser. `yarn start:prod` explicitly selects production.
 
+## Bulk downloads
+
+Select multiple items and choose **actions → download zip**. The browser fetches originals sequentially and assembles one ZIP before saving it. Text and link items become UTF-8 text files. Selected collections become folders containing their direct items. Deeper collections are saved as links to avoid cycles.
+
+Production requests originals directly. If the browser cannot read a cached response from `static.atlas.auspic.es`, a Netlify Edge Function streams that public file from the same origin as Gaea. Vite serves the same route for local development and preview.
+
 ## Checks and builds
 
 - `yarn test` runs ESLint and TypeScript.
-- `yarn playwright install chromium` installs the test browser. Run `yarn test:browser` to build into `.test-build/` and exercise Gaea with mocked GraphQL responses and uploads.
+- `yarn playwright install chromium` installs the test browser. Run `yarn test:browser` to build into `.test-build/` and exercise Gaea with mocked GraphQL responses and uploads. ZIP tests use the system `unzip` command.
 - `yarn build` writes the production bundle to `build/`. Run `yarn preview` to serve it locally. Netlify uses `public/_redirects` for client-side routes.
 - `yarn gql:codegen` refreshes the schema snapshot and generated types from Atlas using `codegen.yml`. The snapshot reflects the full API, including operations Gaea does not use.
 

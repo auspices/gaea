@@ -196,9 +196,6 @@ export const Locus: React.FC = () => {
       }}
     >
       <DialogContent className="locus" aria-describedby={undefined}>
-        <VisuallyHidden>
-          <DialogTitle>Commands</DialogTitle>
-        </VisuallyHidden>
         <Suspense fallback={<LocusBusy />}>
           {status === Status.Resting ? (
             <LocusMenu
@@ -211,6 +208,9 @@ export const Locus: React.FC = () => {
             <LocusBusy />
           )}
         </Suspense>
+        <VisuallyHidden>
+          <DialogTitle>Commands</DialogTitle>
+        </VisuallyHidden>
       </DialogContent>
     </Dialog>
   )

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
 
 async function mockAtlas(page: Page, total = 2, rowCount = 1) {
@@ -482,10 +483,16 @@ test('command palette search navigates to a collection', async ({ page }) => {
   await page.goto('/xs')
   await expect(page.locator('.iris-file-name')).toHaveText('Examples')
   await page.keyboard.press('Meta+k')
-  await page.getByPlaceholder('type a command, search...').fill('exam')
+  const input = page.getByPlaceholder('type a command, search...')
+  await expect(input).toBeFocused()
+  const dialog = page.getByRole('dialog', { name: 'Commands' })
+  const top = (await dialog.boundingBox())!.y
+  expect(top).toBeCloseTo(page.viewportSize()!.height / 4, 0)
+  expect((await input.boundingBox())!.y).toEqual(top)
+  await input.fill('exam')
   const result = page.getByRole('dialog').getByText('Examples')
   await expect(result).toBeVisible()
-  const input = page.getByPlaceholder('type a command, search...')
+  expect((await input.boundingBox())!.y).toEqual(top)
   await input.fill('missing')
   await expect(result).toHaveCount(0)
   await input.fill('exam')
@@ -581,6 +588,25 @@ test('legacy collection URLs start at the right item without loading page one', 
   expect(calls('CollectionContentsGridQuery').map((call) => call.page)).toEqual(
     [41]
   )
+})
+
+test('collection preview rows keep the same gap as columns', async ({
+  page,
+}) => {
+  await mockAtlas(page, 4)
+  await page.goto('/xs')
+  const blocks = page.locator('.collection-preview .miniatures > span')
+  await expect(blocks).toHaveCount(4)
+  for (const width of [912, 375, 320]) {
+    await page.setViewportSize({ width, height: 700 })
+    const [first, second, third] = await blocks.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().toJSON())
+    )
+    const gap = second.left - first.right
+    expect(gap).toBeGreaterThan(0)
+    expect(third.top - first.bottom).toBeCloseTo(gap, 1)
+    expect(first.width).toBeCloseTo(first.height, 1)
+  }
 })
 
 test('the collection grid loads only visible pages and supports keyboard navigation', async ({
@@ -862,12 +888,38 @@ for (const path of ['/xs', '/xs/examples']) {
   })
 }
 
-async function chooseAction(page: Page, action: string) {
+test('toggling the actions menu keeps the selected files', async ({ page }) => {
+  await mockAtlas(page)
+  await page.goto('/xs/examples')
+  const tiles = page.locator('.iris-file')
+  await tiles.first().click()
+  await tiles.nth(1).click({ modifiers: ['Shift'] })
+  const bar = page.getByRole('group', { name: 'Selection', exact: true })
+  const trigger = bar.getByRole('button', { name: 'actions' })
+  await expect(bar.getByRole('button')).toHaveCount(1)
+  await trigger.click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await trigger.click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(page.locator('.iris-file[aria-pressed=true]')).toHaveCount(2)
+  await trigger.click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(bar).toContainText('2 selected')
+  await page.mouse.click(2, 2)
+  await expect(bar).toHaveCount(0)
+})
+
+async function selectAction(page: Page, action: string) {
   await page
     .getByRole('group', { name: 'Selection', exact: true })
     .getByRole('button', { name: 'actions' })
     .click()
   await page.getByRole('menuitem', { name: action, exact: true }).click()
+}
+
+async function chooseAction(page: Page, action: string) {
+  await selectAction(page, action)
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   return dialog
@@ -1157,4 +1209,197 @@ test('bulk add on home uses the global contents order', async ({ page }) => {
       (item) => item.contentId
     )
   ).toEqual(['12', '10'])
+})
+
+async function selectRange(page: Page, path: string, count: number) {
+  await page.goto(path)
+  const tiles = page.locator('.iris-file')
+  await tiles.first().click()
+  await tiles.nth(count - 1).click({ modifiers: ['Shift'] })
+}
+
+test('ZIP includes only selected originals, text and links in grid order', async ({
+  page,
+}) => {
+  await mockAtlas(page, 5)
+  const urls = [
+    'https://static.atlas.auspic.es/1/a.png',
+    'https://static.example.org/2',
+  ]
+  const requests: string[] = []
+  await page.route(urls[0], (route) => route.abort('failed'))
+  await page.route('**/__atlas-original/1/a.png', (route) => {
+    requests.push(urls[0])
+    return route.fulfill({
+      contentType: 'application/octet-stream',
+      body: Buffer.from([0, 255, 1]),
+    })
+  })
+  await page.route('https://static.example.org/**', (route) => {
+    requests.push(route.request().url())
+    return route.fulfill({
+      body: Buffer.from([0, 255, requests.length]),
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    })
+  })
+  await page.route('**/graphql', (route) => {
+    const { operationName, variables } = route.request().postDataJSON()
+    if (operationName !== 'SelectedContentsQuery' || !variables.download)
+      return route.fallback()
+    const contents = [
+      { __typename: 'Image', url: urls[0], name: 'a.png?size=20' },
+      { __typename: 'Attachment', url: urls[1], name: 'a.png' },
+      { __typename: 'Text', body: 'Mañana' },
+      { __typename: 'Link', url: 'https://example.org/article' },
+      {
+        __typename: 'Image',
+        url: 'https://static.example.org/3',
+        name: 'excluded.png',
+      },
+    ].map((file, i) => ({ id: 10 + i, file }))
+    return route.fulfill({
+      json: {
+        data: {
+          me: {
+            id: 2,
+            collection: { id: 1, counts: { contents: 5 }, contents },
+          },
+        },
+      },
+    })
+  })
+  await selectRange(page, '/xs/examples', 4)
+  const ready = page.waitForEvent('download')
+  await selectAction(page, 'download zip')
+  const download = await ready
+  expect(download.suggestedFilename()).toBe('examples.zip')
+  const zip = await download.path()
+  expect(
+    execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).trim().split('\n')
+  ).toEqual(['1 a.png', '2 a.png', '3 text.txt', '4 link.txt'])
+  expect(execFileSync('unzip', ['-p', zip])).toEqual(
+    Buffer.concat([
+      Buffer.from([0, 255, 1, 0, 255, 2]),
+      Buffer.from('Mañanahttps://example.org/article'),
+    ])
+  )
+  expect(requests).toEqual(urls)
+  await expect(page.getByText('4 selected')).toBeVisible()
+})
+
+test('ZIP pages through collections and stores nested collections as links', async ({
+  page,
+}) => {
+  await mockAtlas(page, 51, 2)
+  const pages: string[] = []
+  await page.route('**/graphql', (route) => {
+    const {
+      operationName,
+      variables: { page, per, id, download },
+    } = route.request().postDataJSON()
+    if (operationName !== 'SelectedContentsQuery' || !download)
+      return route.fallback()
+    pages.push(id + '/' + page)
+    const offset = (page - 1) * per
+    const contents = Array.from(
+      { length: Math.min(per, 51 - offset) },
+      (_, i) => ({
+        id: offset + i + 10,
+        file:
+          offset + i === 0
+            ? {
+                __typename: 'Collection',
+                id: 1,
+                slug: 'collection-0',
+                title: '../back',
+                counts: { contents: 51 },
+              }
+            : { __typename: 'Text', body: 'note' },
+      })
+    )
+    return route.fulfill({
+      json: {
+        data: {
+          me: {
+            id: 2,
+            collection: {
+              id: id === 'collection-0' ? 1 : 2,
+              counts: { contents: 51 },
+              contents,
+            },
+          },
+        },
+      },
+    })
+  })
+  await selectRange(page, '/xs', 2)
+  const ready = page.waitForEvent('download')
+  await selectAction(page, 'download zip')
+  const zip = await (await ready).path()
+  const files = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' })
+    .trim()
+    .split('\n')
+  expect(files).toHaveLength(104)
+  expect(files[1]).toBe('1 Collection 0/01 .._back.txt')
+  expect(files.at(-1)).toBe('2 Collection 1/51 text.txt')
+  expect(
+    execFileSync('unzip', ['-p', zip, files[1]], { encoding: 'utf8' })
+  ).toBe(new URL('/xs/collection-0', page.url()).href)
+  expect(pages).toEqual([
+    'collection-0/1',
+    'collection-0/2',
+    'collection-1/1',
+    'collection-1/2',
+  ])
+})
+
+test('failed and stopped ZIPs keep the selection and save no partial file', async ({
+  page,
+}) => {
+  await mockAtlas(page)
+  const downloads: string[] = []
+  page.on('download', (d) => downloads.push(d.suggestedFilename()))
+  await page.route('**/graphql', (route) => {
+    if (route.request().postDataJSON().operationName !== 'SelectedHomeQuery')
+      return route.fallback()
+    const contents = [
+      { id: 10, file: { __typename: 'Text', body: 'first' } },
+      {
+        id: 11,
+        file: {
+          __typename: 'Attachment',
+          url: 'https://static.example.org/file',
+          name: 'report.pdf',
+        },
+      },
+    ]
+    return route.fulfill({
+      json: { data: { me: { id: 2, counts: { contents: 2 }, contents } } },
+    })
+  })
+  await page.route('https://static.example.org/file', (route) =>
+    route.fulfill({
+      status: 404,
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    })
+  )
+  await selectRange(page, '/home', 2)
+  const dialog = await chooseAction(page, 'download zip')
+  await expect(dialog).toContainText('report.pdf')
+  await dialog.getByText('close').click()
+  let finish!: () => void
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  await page.route('https://static.example.org/file', async (route) => {
+    await pending
+    await route.abort()
+  })
+  await chooseAction(page, 'download zip')
+  await expect(dialog).toContainText('1 of 2')
+  await dialog.getByText('stop').click()
+  await expect(dialog).toHaveCount(0)
+  finish()
+  await expect(page.getByText('2 selected')).toBeVisible()
+  expect(downloads).toEqual([])
 })
