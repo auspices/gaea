@@ -177,6 +177,11 @@ body {
 .thumb:has(img[data-loaded]) {
   background: transparent;
 }
+.iris-placeholder {
+  color: var(--iris-hint);
+  border-color: currentColor;
+  background: var(--iris-background);
+}
 .preview {
   display: flex;
   flex-direction: column;
