@@ -853,13 +853,28 @@ for (const path of ['/xs', '/xs/examples']) {
           nodes.map((node) => Number(node.getAttribute('data-index')))
         )
     const bar = page.locator('.selection-bar')
+    const preview = tile(1).locator('.preview')
+    await expect(preview).toBeVisible()
+    const idle = await preview.evaluate(
+      (el) => getComputedStyle(el).borderTopColor
+    )
     await tile(1).click()
+    const fill = await tile(1)
+      .locator('.iris-file-preview')
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
+    await expect(preview).not.toHaveCSS('border-top-color', fill)
+    if (path === '/xs')
+      await expect(preview.locator('.miniatures > span').first()).toHaveCSS(
+        'border-top-color',
+        await preview.evaluate((el) => getComputedStyle(el).borderTopColor)
+      )
     await expect(bar).toHaveCount(0)
     await tile(3).click({ modifiers: ['Meta'] })
     expect(await selected()).toEqual([1, 3])
     await expect(bar).toBeVisible()
     await tile(1).click({ modifiers: ['Meta'] })
     expect(await selected()).toEqual([3])
+    await expect(preview).toHaveCSS('border-top-color', idle)
     await expect(bar).toHaveCount(0)
     await tile(3).click({ modifiers: ['Shift'] })
     expect(await selected()).toEqual([1, 2, 3])
