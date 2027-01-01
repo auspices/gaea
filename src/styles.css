@@ -201,7 +201,6 @@ body {
 }
 
 .text-preview {
-  border-color: var(--iris-hint);
   white-space: pre-wrap;
   padding: 0.25rem 0.5rem;
 }
@@ -245,7 +244,7 @@ body {
 }
 
 .miniatures > :not([data-type='Image']) {
-  border: 1px solid;
+  border: 1px solid var(--iris-hint);
   padding: 0.25rem;
 }
 .miniatures > [data-type='Link'] {
@@ -283,6 +282,10 @@ body {
 }
 .detail-link.collection-preview {
   color: var(--iris-primary);
+}
+.text-preview,
+.collection-preview {
+  border-color: var(--iris-hint);
 }
 .external {
   color: var(--external);
