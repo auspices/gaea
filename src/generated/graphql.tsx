@@ -1147,13 +1147,6 @@ export type RepositionCollectionContentMutationVariables = Exact<{
 
 export type RepositionCollectionContentMutation = { __typename?: 'Mutation', repositionCollectionContent?: { __typename?: 'RepositionCollectionContentPayload', collection: { __typename?: 'Collection', id: number } } | null };
 
-export type SampleCollectionContentQueryVariables = Exact<{
-  id: Scalars['ID'];
-}>;
-
-
-export type SampleCollectionContentQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, collection: { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number }> } } };
-
 export type CollectionTilesQueryVariables = Exact<{
   page: Scalars['Int'];
   per: Scalars['Int'];
@@ -1193,6 +1186,13 @@ export type AddCollectionToCollectionMutationVariables = Exact<{
 
 
 export type AddCollectionToCollectionMutation = { __typename?: 'Mutation', addEntityToCollection?: { __typename?: 'AddEntityToCollectionPayload', collection: { __typename?: 'Collection', id: number }, content: { __typename?: 'Content', id: number } } | null };
+
+export type SampleCollectionContentQueryVariables = Exact<{
+  id: Scalars['ID'];
+}>;
+
+
+export type SampleCollectionContentQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, collection: { __typename?: 'Collection', id: number, contents: Array<{ __typename?: 'Content', id: number }> } } };
 
 export type AccountPageQueryVariables = Exact<{ [key: string]: never; }>;
 

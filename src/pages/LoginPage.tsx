@@ -1,4 +1,4 @@
-import { Button, Input, Joined, useToast } from '@auspices/iris'
+import { Button, Input, Joined, PasswordInput, useToast } from '@auspices/iris'
 import React, { useCallback, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { gql } from 'graphql-tag'
@@ -81,7 +81,7 @@ export const LoginPage: React.FC = () => {
       <title>login / auspices</title>
 
       <form onSubmit={handleSubmit}>
-        <Joined direction="responsive">
+        <Joined direction="responsive" className="login-fields">
           <Input
             className="grow"
             name="username"
@@ -95,12 +95,11 @@ export const LoginPage: React.FC = () => {
             autoCapitalize="none"
           />
 
-          <Input
+          <PasswordInput
             className="grow"
             name="password"
             placeholder="password"
             aria-label="password"
-            type="password"
             autoComplete="current-password"
             onChange={handleChange}
             required

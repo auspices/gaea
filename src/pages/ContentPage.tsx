@@ -18,7 +18,7 @@ import {
   CONTENT_SETTINGS_FRAGMENT,
   ContentSettings,
 } from '../components/ContentSettings'
-import { SampleCollectionContent } from '../components/SampleCollectionContent'
+import { useSampleCollectionContent } from '../hooks/useSampleCollectionContent'
 import {
   ContentPageQuery,
   ContentPageQueryVariables,
@@ -63,6 +63,7 @@ export const ContentPage: React.FC = () => {
   const navigate = useNavigate()
 
   const hrefs = useHrefs()
+  const { openRandom, sampling } = useSampleCollectionContent()
 
   const { data, loading, error } = useQuery<
     ContentPageQuery,
@@ -182,9 +183,12 @@ export const ContentPage: React.FC = () => {
                   →
                 </Button>
               )}
-              <SampleCollectionContent id={collection.slug}>
+              <Button
+                disabled={sampling}
+                onClick={() => openRandom(collection.slug)}
+              >
                 random
-              </SampleCollectionContent>
+              </Button>
             </Joined>
           </BottomNav>
         )}

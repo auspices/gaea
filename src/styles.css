@@ -109,6 +109,10 @@ body {
   min-width: 0;
 }
 
+.login-fields > .iris-joined {
+  flex: 1;
+}
+
 .full {
   width: 100%;
 }

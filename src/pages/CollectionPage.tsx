@@ -18,14 +18,13 @@ import { NavButton } from '../components/NavButton'
 import { useHrefs, useRefetch } from '../hooks'
 import { AddToCollection } from '../components/AddToCollection'
 
-import { BottomNav } from '../components/BottomNav'
 import { PublishCollectionMenuItem } from '../components/PublishCollection'
 import { CollectionContentsGrid } from '../components/CollectionContentsGrid'
 import {
   COLLECTION_SETTINGS_FRAGMENT,
   CollectionSettings,
 } from '../components/CollectionSettings'
-import { SampleCollectionContent } from '../components/SampleCollectionContent'
+import { useSampleCollectionContent } from '../hooks/useSampleCollectionContent'
 import {
   CollectionPageQuery,
   CollectionPageQueryVariables,
@@ -63,6 +62,7 @@ export const CollectionPage: React.FC = () => {
   const { id = '' } = useParams()
 
   const hrefs = useHrefs()
+  const { openRandom, sampling } = useSampleCollectionContent()
 
   const { data, loading, error, refetch } = useQuery<
     CollectionPageQuery,
@@ -101,6 +101,14 @@ export const CollectionPage: React.FC = () => {
             </NavButton>
             <ActionMenu label={collection.title}>
               <MenuLabel>last updated {collection.updatedAt}</MenuLabel>
+              {collection.counts.contents > 1 && (
+                <MenuItem
+                  disabled={sampling}
+                  onSelect={() => openRandom(collection.slug)}
+                >
+                  random
+                </MenuItem>
+              )}
               <MenuItem asChild>
                 <Link to={hrefs.collectionSettings(collection.slug)}>
                   settings
@@ -159,13 +167,6 @@ export const CollectionPage: React.FC = () => {
             />
           )}
         </div>
-        {collection.counts.contents > 1 && (
-          <BottomNav>
-            <SampleCollectionContent id={collection.slug} className="full">
-              random
-            </SampleCollectionContent>
-          </BottomNav>
-        )}
       </Joined>
     </>
   )

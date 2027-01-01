@@ -262,18 +262,28 @@ test('a deep jump skips intermediate pages and retains the anchor on resize and 
   await tiles.nth(1).press('Space')
   await expect(tiles.nth(1)).toHaveAttribute('aria-pressed', 'true')
   expect(pages()).toEqual([1])
-  await page.evaluate(() =>
-    scrollTo(0, document.documentElement.scrollHeight * 0.75)
-  )
+  // Target a row in the grid regardless of the surrounding header and footer.
+  const target = await page.locator('.iris-files').evaluate((grid) => {
+    const style = getComputedStyle(grid)
+    const columns = style.gridTemplateColumns.split(' ').length
+    const stride =
+      grid.firstElementChild!.getBoundingClientRect().height +
+      parseFloat(style.rowGap)
+    return (
+      scrollY +
+      grid.getBoundingClientRect().top +
+      Math.floor(7500 / columns) * stride +
+      1
+    )
+  })
+  await page.evaluate((y) => scrollTo(0, y), target)
   await expect(names.first()).toHaveText('Item 7500')
   expect(pages()).toEqual([1, 626])
   expect(await page.locator('.grid-tile').count()).toBeLessThan(20)
   await page.evaluate(() => scrollTo(0, 0))
   await expect(names.first()).toHaveText('First')
   await expect(tiles.nth(1)).toHaveAttribute('aria-pressed', 'true')
-  await page.evaluate(() =>
-    scrollTo(0, document.documentElement.scrollHeight * 0.75)
-  )
+  await page.evaluate((y) => scrollTo(0, y), target)
   await expect(names.first()).toHaveText('Item 7500')
   expect(pages()).toEqual([1, 626])
   await names.nth(4).dblclick()
@@ -417,11 +427,9 @@ test('mobile collection tiles select on click, open on double-click and restore 
     )
   ).toBe(2)
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
-  const tile = grid
-    .locator('.iris-file')
-    .filter({
-      has: page.locator('.iris-file-name', { hasText: 'Collection 95' }),
-    })
+  const tile = grid.locator('.iris-file').filter({
+    has: page.locator('.iris-file-name', { hasText: 'Collection 95' }),
+  })
   await tile.click()
   await expect(tile).toHaveAttribute('aria-pressed', 'true')
   await expect(page).toHaveURL('/xs')
@@ -429,4 +437,38 @@ test('mobile collection tiles select on click, open on double-click and restore 
   await expect(page).toHaveURL('/xs/collection-95')
   await page.goBack()
   await expect(tile).toBeInViewport()
+})
+
+test('random loads a sample after the collection menu closes', async ({
+  page,
+}) => {
+  const calls = await mockAtlas(page)
+  await page.goto('/xs/examples')
+  await expect(page.getByRole('button', { name: 'Examples' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'random' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Examples' }).click()
+  const random = page.getByRole('menuitem', { name: 'random' })
+  await expect(random).toBeVisible()
+  expect(calls('SampleCollectionContentQuery')).toHaveLength(0)
+  await random.click()
+  await expect(page).toHaveURL('/x/10')
+  expect(calls('SampleCollectionContentQuery')).toEqual([{ id: 'examples' }])
+  await expect(page.getByRole('button', { name: 'random' })).toBeVisible()
+})
+
+test('login can reveal and hide the entered password without submitting', async ({
+  page,
+}) => {
+  const calls = await mockAtlas(page)
+  await page.goto('/login')
+  await page.getByLabel('username').fill('demo')
+  const password = page.locator('input[name=password]')
+  await expect(password).toHaveAttribute('type', 'password')
+  await password.fill('example only')
+  await page.getByText('Show', { exact: true }).click()
+  await expect(password).toHaveAttribute('type', 'text')
+  await page.getByText('Hide', { exact: true }).click()
+  await expect(password).toHaveAttribute('type', 'password')
+  await expect(password).toHaveValue('example only')
+  expect(calls('LoginPageMutation')).toHaveLength(0)
 })
