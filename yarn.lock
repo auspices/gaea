@@ -5339,6 +5339,11 @@ react-style-singleton@^2.2.2, react-style-singleton@^2.2.3:
     get-nonce "^1.0.0"
     tslib "^2.0.0"
 
+react-virtuoso@4.18.28:
+  version "4.18.28"
+  resolved "https://registry.npmjs.org/react-virtuoso/-/react-virtuoso-4.18.28.tgz#ba1aa2403f327f247a1763118a5cbde88a4328cc"
+  integrity sha512-l0bLs7iqt8Qho2W/5/AAJKr9eyJZXpn6AoHZnA1kVVmExSRA/ykHZF50u/3Ln1Es3LrVZiTNVrCY/TTat4IHdg==
+
 react@19.3.1:
   version "19.3.1"
   resolved "https://registry.npmjs.org/react/-/react-19.3.1.tgz#26e9523fc36ea06be5050ebb780249a133260ad7"

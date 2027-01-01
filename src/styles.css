@@ -255,3 +255,42 @@ body {
   max-height: 80dvh;
   overflow-y: auto;
 }
+
+/* Reserve a square preview and two caption lines plus metadata, even before data arrives. */
+.grid-item {
+  position: relative;
+  padding-bottom: 3.75rem;
+  min-width: 0;
+}
+
+.grid-item::before {
+  content: '';
+  display: block;
+  aspect-ratio: 1;
+}
+
+.grid-tile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tile-placeholder {
+  aspect-ratio: 1;
+  opacity: 0.45;
+}
+
+.grid-tile .iris-file-caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 47.999em) {
+  .grid-tile .iris-file-caption {
+    max-width: 100%;
+  }
+}

@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { FilesUploader } from './FilesUploader'
 import { gql } from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import { useContextualRef, useHrefs, usePagination, useRefetch } from '../hooks'
+import { useContextualRef, useHrefs, useRefetch } from '../hooks'
 import { errorMessage } from '../util/errors'
 import { useNavigate } from 'react-router'
 import {
@@ -36,7 +36,7 @@ export function AddToCollection({ id }: { id: number }) {
   const hrefs = useHrefs()
   const navigate = useNavigate()
   const { refetch } = useRefetch()
-  const { page, per, encode } = usePagination()
+
   const { toast } = useToast()
   const { setContextualRef } = useContextualRef()
   const [add, { loading }] = useMutation<
@@ -63,8 +63,8 @@ export function AddToCollection({ id }: { id: number }) {
   }, [])
 
   async function refresh() {
-    if (page !== 1) navigate({ search: encode({ page: 1, per }) })
-    else await refetch()
+    window.scrollTo(0, 0)
+    await refetch()
   }
 
   async function addInput(open: boolean) {

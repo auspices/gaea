@@ -3,7 +3,7 @@ import { HREFS } from '../hooks/useHrefs'
 import { Joined, LoadingCell } from '@auspices/iris'
 import { useQuery } from '@apollo/client'
 import { gql } from 'graphql-tag'
-import { usePagination } from '../hooks'
+import { gridPageSize } from '../hooks/useVisiblePage'
 import { HomePageQuery, HomePageQueryVariables } from '../generated/graphql'
 import {
   COLLECTION_STUB_FRAGMENT,
@@ -13,13 +13,9 @@ import { CreateCollection } from '../components/CreateCollection'
 import { FilteredCollectionStubList } from '../components/FilteredCollectionStubList'
 import { useState } from 'react'
 import { useDebounce } from 'use-debounce'
-import {
-  COLLECTION_CONTENT_CONTENT_FRAGMENT,
-  ContentGrid,
-} from '../components/CollectionContent'
-
+import { CollectionContentsGrid } from '../components/CollectionContentsGrid'
 export const HomePage = () => {
-  const { page, per } = usePagination()
+  const [per] = useState(gridPageSize)
   const [query, setQuery] = useState('')
   const [debouncedQuery] = useDebounce(query, 150)
 
@@ -28,7 +24,7 @@ export const HomePage = () => {
     HomePageQueryVariables
   >(HOME_PAGE_QUERY, {
     fetchPolicy: 'network-only',
-    variables: { page, per },
+    variables: { per },
   })
 
   if (error) {
@@ -40,7 +36,7 @@ export const HomePage = () => {
   }
 
   const {
-    me: { username, collections, contents },
+    me: { id, username, collections, counts },
   } = data
 
   return (
@@ -63,31 +59,32 @@ export const HomePage = () => {
           ))}
         </div>
 
-        <ContentGrid contents={contents} />
+        {counts.contents > 0 && (
+          <CollectionContentsGrid
+            total={counts.contents}
+            owner={'User:' + id}
+          />
+        )}
       </div>
     </>
   )
 }
 
 export const HOME_PAGE_QUERY = gql`
-  query HomePageQuery($page: Int, $per: Int) {
+  query HomePageQuery($per: Int) {
     me {
       id
       slug
       username
       counts {
         collections
+        contents
       }
-      collections(page: $page, per: $per) {
+      collections(per: $per) {
         ...CollectionStubFragment
-        id
-      }
-      contents(sortBy: CREATED_AT_DESC) {
-        ...CollectionContentContentFragment
         id
       }
     }
   }
-  ${COLLECTION_CONTENT_CONTENT_FRAGMENT}
   ${COLLECTION_STUB_FRAGMENT}
 `

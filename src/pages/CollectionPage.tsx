@@ -15,12 +15,12 @@ import { useQuery } from '@apollo/client'
 import { Link } from 'react-router-dom'
 import { ActionMenu } from '../components/ActionMenu'
 import { NavButton } from '../components/NavButton'
-import { useHrefs, usePagination } from '../hooks'
+import { useHrefs, useRefetch } from '../hooks'
 import { AddToCollection } from '../components/AddToCollection'
-import { Pagination } from '../components/Pagination'
+
 import { BottomNav } from '../components/BottomNav'
 import { PublishCollectionMenuItem } from '../components/PublishCollection'
-import { CollectionContentsGridPaginationContainer } from '../components/CollectionContentsGrid'
+import { CollectionContentsGrid } from '../components/CollectionContentsGrid'
 import {
   COLLECTION_SETTINGS_FRAGMENT,
   CollectionSettings,
@@ -61,11 +61,10 @@ export const COLLECTION_PAGE_QUERY = gql`
 
 export const CollectionPage: React.FC = () => {
   const { id = '' } = useParams()
-  const { page, per } = usePagination()
 
   const hrefs = useHrefs()
 
-  const { data, loading, error } = useQuery<
+  const { data, loading, error, refetch } = useQuery<
     CollectionPageQuery,
     CollectionPageQueryVariables
   >(COLLECTION_PAGE_QUERY, {
@@ -73,6 +72,10 @@ export const CollectionPage: React.FC = () => {
     variables: { id },
   })
 
+  // With no tiles mounted, the first addition must refresh the count here.
+  useRefetch({
+    refetch: data?.me.collection.counts.contents === 0 ? refetch : undefined,
+  })
   if (error) {
     throw error
   }
@@ -147,32 +150,20 @@ export const CollectionPage: React.FC = () => {
         </Joined>
         <CollectionSettings key={collection.id} collection={collection} />
         <div className="grow grid-section">
-          <CollectionContentsGridPaginationContainer
-            id={id}
-            page={page}
-            per={per}
-          />
+          {collection.counts.contents > 0 && (
+            <CollectionContentsGrid
+              key={id}
+              collectionId={id}
+              total={collection.counts.contents}
+              owner={'Collection:' + collection.id}
+            />
+          )}
         </div>
-        {collection.counts.contents > 0 && (
+        {collection.counts.contents > 1 && (
           <BottomNav>
-            <Joined direction="responsive">
-              <Pagination
-                href={hrefs.collection(collection.slug)}
-                page={page}
-                per={per}
-                total={collection.counts.contents}
-              />
-              {collection.counts.contents > 1 && (
-                <SampleCollectionContent
-                  id={collection.slug}
-                  className={
-                    collection.counts.contents <= per ? 'grow' : undefined
-                  }
-                >
-                  random
-                </SampleCollectionContent>
-              )}
-            </Joined>
+            <SampleCollectionContent id={collection.slug} className="full">
+              random
+            </SampleCollectionContent>
           </BottomNav>
         )}
       </Joined>

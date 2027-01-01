@@ -33,6 +33,7 @@ export const CONTENT_PAGE_QUERY = gql`
       username
       content(id: $id) {
         id
+        position
         collection {
           id
           slug
@@ -88,7 +89,9 @@ export const ContentPage: React.FC = () => {
       switch (key) {
         case 'Escape':
         case 'ArrowUp':
-          navigate(hrefs.collection(collection.slug))
+          navigate(hrefs.collection(collection.slug), {
+            state: { index: content.position },
+          })
           break
         case 'ArrowRight':
           content.next && navigate(hrefs.content(content.next.id))
@@ -135,7 +138,11 @@ export const ContentPage: React.FC = () => {
               <Icon name="left" />
               <Truncate>{username}</Truncate>
             </NavButton>
-            <NavButton className="grow" to={hrefs.collection(collection.slug)}>
+            <NavButton
+              className="grow"
+              to={hrefs.collection(collection.slug)}
+              state={{ index: content.position }}
+            >
               <Icon name="left" />
               <Truncate>{collection.title}</Truncate>
             </NavButton>

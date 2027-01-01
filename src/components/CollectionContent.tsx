@@ -1,4 +1,4 @@
-import { FileGrid } from '@auspices/iris'
+import { FileTile } from '@auspices/iris'
 import { gql } from 'graphql-tag'
 import {
   COLLECTION_CONTENT_ENTITY_FRAGMENT,
@@ -53,46 +53,56 @@ export const COLLECTION_CONTENT_CONTENT_FRAGMENT = gql`
   ${COLLECTION_CONTENT_CONTEXT_MENU_CONTENT_FRAGMENT}
 `
 
-export function ContentGrid({
-  contents,
+export function CollectionContent({
   collection,
+  content,
+  selected,
+  toggle,
 }: {
-  contents: CollectionContentContentFragment[]
   collection?: CollectionContentCollectionFragment
+  content: CollectionContentContentFragment
+  selected: boolean
+  toggle: () => void
 }) {
-  const hrefs = useHrefs()
   const navigate = useNavigate()
+  const hrefs = useHrefs()
+  const { entity, id } = content
+  function open() {
+    navigate(
+      entity.__typename === 'Collection'
+        ? hrefs.collection(entity.slug)
+        : hrefs.content(id)
+    )
+  }
   return (
-    <FileGrid
-      aria-label="Contents"
-      className="content-grid"
-      files={contents.map((content) => {
-        const { entity, id } = content
-        return {
-          id: String(id),
-          label: entity.label,
-          meta:
-            entity.__typename === 'Image'
-              ? [entity.width, entity.height].join('×')
-              : undefined,
-          children: <CollectionContentEntity entity={entity} />,
-          actions: collection && (
-            <CollectionContentContextMenu
-              content={content}
-              collection={collection}
-            />
-          ),
+    <div className="iris-file-entry">
+      <FileTile
+        label={entity.label}
+        aria-pressed={selected}
+        onClick={toggle}
+        onDoubleClick={open}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            open()
+          }
+        }}
+        meta={
+          entity.__typename === 'Image'
+            ? [entity.width, entity.height].join('×')
+            : undefined
         }
-      })}
-      onOpen={(id) => {
-        const item = contents.find((content) => String(content.id) === id)
-        if (item)
-          navigate(
-            item.entity.__typename === 'Collection'
-              ? hrefs.collection(item.entity.slug)
-              : hrefs.content(item.id)
-          )
-      }}
-    />
+      >
+        <CollectionContentEntity entity={entity} />
+      </FileTile>
+      {collection && (
+        <div className="iris-file-actions">
+          <CollectionContentContextMenu
+            content={content}
+            collection={collection}
+          />
+        </div>
+      )}
+    </div>
   )
 }
