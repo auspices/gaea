@@ -226,7 +226,7 @@ async function holdQuery(page: Page, operation: string) {
   return release
 }
 
-test('slow item navigation keeps the header and editor mounted until the next item arrives', async ({
+test('slow item navigation clears the content immediately and keeps the header mounted', async ({
   page,
 }) => {
   const calls = await mockAtlas(page, 4)
@@ -241,9 +241,9 @@ test('slow item navigation keeps the header and editor mounted until the next it
   await page.keyboard.press('ArrowRight')
   await page.getByLabel('Next', { exact: true }).click()
   expect(await page.evaluate(() => history.length)).toEqual(length)
-  await expect(editor).toHaveValue('first draft', { timeout: 1000 })
+  await expect(page.locator('.detail')).toBeEmpty({ timeout: 1000 })
   await expect(
-    page.getByRole('button', { name: 'First', exact: true })
+    page.getByRole('button', { name: 'first draft', exact: true })
   ).toBeVisible()
   release()
   await expect(editor).toHaveValue('Second')
@@ -251,7 +251,11 @@ test('slow item navigation keeps the header and editor mounted until the next it
   await expect
     .poll(() => calls('UpdateContentEntityTextMutation'))
     .toEqual([{ id: '30', value: 'first draft', type: 'TEXT' }])
+  const releaseKey = await holdQuery(page, 'ContentPageQuery')
   await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.detail')).toBeEmpty({ timeout: 1000 })
+  await expect(page.locator('.detail-nav')).toBeVisible()
+  releaseKey()
   await expect(editor).toHaveValue('Item 2')
   await page.keyboard.press('ArrowLeft')
   await expect(editor).toHaveValue('Second')
@@ -288,7 +292,7 @@ test('slow navigation between collections, grids and items leaves the current vi
   await expect(grid).toBeVisible()
 })
 
-test('photo navigation waits for a drawable preview and reuses both image requests', async ({
+test('photo navigation clears the old photo and requests each rendition once', async ({
   page,
 }) => {
   const url = (name: string) => 'https://images.example.org/' + name + '.svg'
@@ -363,10 +367,9 @@ test('photo navigation waits for a drawable preview and reuses both image reques
   const loading = page.waitForRequest(url('preview11'))
   await page.getByLabel('Next', { exact: true }).click()
   await loading
-  await expect(first).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Photo 10' })).toBeVisible()
-  preview()
+  await expect(first).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Photo 11' })).toBeVisible()
+  preview()
   await expect(page.locator('.detail .iris-preview')).toHaveJSProperty(
     'naturalWidth',
     100
@@ -381,6 +384,135 @@ test('photo navigation waits for a drawable preview and reuses both image reques
     url('full11'),
     url('preview11'),
   ])
+})
+
+test('top bars give extra width to the collection input and the item title', async ({
+  page,
+}) => {
+  await mockAtlas(page)
+  for (const [path, selector] of [
+    ['/xs/examples', 'input[aria-label="Add to this collection"]'],
+    ['/x/10', '.detail-nav .menu-trigger'],
+  ]) {
+    await page.setViewportSize({ width: 1100, height: 700 })
+    await page.goto(path)
+    const primary = page.locator(selector)
+    await expect(primary).toBeVisible()
+    const crumbs = page.locator('.breadcrumbs')
+    const left = (await crumbs.boundingBox())!
+    const initial = (await primary.boundingBox())!
+    await page.setViewportSize({ width: 1510, height: 700 })
+    expect((await crumbs.boundingBox())!.width).toBeCloseTo(left.width, 0)
+    expect((await primary.boundingBox())!.width).toBeCloseTo(
+      initial.width + 410,
+      0
+    )
+    await page.setViewportSize({ width: 375, height: 660 })
+    expect((await primary.boundingBox())!.y).toBeGreaterThan(
+      (await crumbs.boundingBox())!.y
+    )
+  }
+})
+
+test('show page joins bordered content to the fields and fits tall photos below them', async ({
+  page,
+}) => {
+  const url = 'https://images.example.org/tall.svg'
+  const entries = [
+    {
+      __typename: 'Text',
+      body: 'The complete first line of a longer note\n' + 'Line\n'.repeat(500),
+      updatedAt: 'today',
+      createdAt: '2026-01-01',
+    },
+    { __typename: 'Link', url: 'https://example.org/' + 'a'.repeat(300) },
+    {
+      __typename: 'Attachment',
+      url,
+      name: 'notes.pdf',
+      fileSize: '12 KB',
+      contentType: 'application/pdf',
+    },
+    {
+      __typename: 'Image',
+      title: 'Tall',
+      width: 450,
+      height: 900,
+      url,
+      placeholder: { urls: { src: url } },
+      resized: { width: 450, height: 900, urls: { _1x: url, _2x: url } },
+    },
+  ]
+  await page.route(url, (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="450" height="900"/>',
+    })
+  )
+  await page.route('**/graphql', (route) => {
+    const id = Number(route.request().postDataJSON().variables.id)
+    const content = {
+      __typename: 'Content',
+      id,
+      position: id - 1,
+      metadata: {},
+      previous: null,
+      next: null,
+      collection: {
+        __typename: 'Collection',
+        id: 1,
+        title: 'Examples',
+        slug: 'examples',
+      },
+      entity: { id, name: 'Example', ...entries[id - 1] },
+    }
+    return route.fulfill({
+      json: {
+        data: {
+          me: {
+            __typename: 'User',
+            id: 2,
+            slug: 'demo',
+            username: 'demo',
+            content,
+          },
+        },
+      },
+    })
+  })
+  for (const [index, item] of entries.entries()) {
+    await page.goto('/x/' + (index + 1))
+    const detail = page.locator('.detail')
+    await expect(detail).toHaveAttribute('data-kind', item.__typename)
+    if (item.__typename === 'Text')
+      await expect(page.locator('.detail-nav .menu-trigger')).toHaveText(
+        'The complete first line of a longer note'
+      )
+    for (const [width, height] of [
+      [1510, 824],
+      [375, 660],
+      [740, 320],
+    ]) {
+      await page.setViewportSize({ width, height })
+      const fields = (await page.locator('.detail-fields').boundingBox())!
+      if (item.__typename === 'Image') {
+        const photo = (await page.getByAltText('Tall').boundingBox())!
+        expect(photo.width * 2).toBeCloseTo(photo.height, 0)
+        expect(photo.y).toBeGreaterThan(fields.y + fields.height)
+        expect(photo.y + photo.height).toBeLessThanOrEqual(height)
+      } else {
+        const panel = (await detail.locator('> *').boundingBox())!
+        expect(panel.y).toBeCloseTo(fields.y + fields.height - 1, 0)
+        expect(panel.height).toBeGreaterThan(100)
+      }
+      expect(
+        await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.scrollHeight,
+        ])
+      ).toEqual([width, height])
+    }
+  }
 })
 
 test('item header keeps shuffle and both arrows beside the title', async ({

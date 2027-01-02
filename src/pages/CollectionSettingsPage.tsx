@@ -1,5 +1,6 @@
 import {
   Icon,
+  Truncate,
   Button,
   ButtonLink,
   Cell,
@@ -117,17 +118,17 @@ export const CollectionSettingsPage: React.FC = () => {
       <Stack className="grow">
         <Joined direction="vertical">
           <Joined direction="responsive">
-            <Joined className="grow">
+            <Joined className="breadcrumbs">
               <NavButton to={hrefs.collections()}>
                 <Icon name="left" />
-                {me.username}
+                <Truncate>{me.username}</Truncate>
               </NavButton>
               <NavButton
                 className="grow"
                 to={hrefs.collection(collection.slug)}
               >
                 <Icon name="left" />
-                {collection.title}
+                <Truncate>{collection.title}</Truncate>
               </NavButton>
             </Joined>
             <Cell className="grow">settings</Cell>

@@ -1009,7 +1009,7 @@ export type CollectionStubFragment = { __typename?: 'Collection', id: number, sl
 
 export type CollectionStubListFragment = { __typename?: 'Collection', id: number, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } };
 
-type ContentEntityFragment_Attachment_ = { __typename?: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, name: string };
+type ContentEntityFragment_Attachment_ = { __typename?: 'Attachment', id: number, url: string, name: string, fileSize?: string | null, contentType: string };
 
 type ContentEntityFragment_Collection_ = { __typename?: 'Collection', id: number, title: string, slug: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } };
 
@@ -1021,7 +1021,7 @@ type ContentEntityFragment_Text_ = { __typename?: 'Text', id: number, body: stri
 
 export type ContentEntityFragment = ContentEntityFragment_Attachment_ | ContentEntityFragment_Collection_ | ContentEntityFragment_Image_ | ContentEntityFragment_Link_ | ContentEntityFragment_Text_;
 
-export type ContentEntityAttachmentFragment = { __typename?: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, name: string };
+export type ContentEntityAttachmentFragment = { __typename?: 'Attachment', id: number, url: string, name: string, fileSize?: string | null, contentType: string };
 
 export type ContentEntityCollectionFragment = { __typename?: 'Collection', id: number, title: string, slug: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } };
 
@@ -1289,7 +1289,7 @@ export type ContentPageQueryVariables = Exact<{
 }>;
 
 
-export type ContentPageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, content: { __typename?: 'Content', id: number, position: number, metadata: any, collection: { __typename?: 'Collection', id: number, slug: string, title: string }, entity: { __typename?: 'Attachment', id: number, url: string, fileSize?: string | null, contentType: string, name: string } | { __typename?: 'Collection', id: number, name: string, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename?: 'Image', id: number, url: string, width: number, height: number, title: string, name: string, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', src: string } }, resized: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename?: 'Link', id: number, url: string, name: string } | { __typename?: 'Text', id: number, body: string, updatedAt: string, createdAt: string, name: string }, next?: { __typename?: 'Content', id: number } | null, previous?: { __typename?: 'Content', id: number } | null } } };
+export type ContentPageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: number, slug: string, username: string, content: { __typename?: 'Content', id: number, position: number, metadata: any, collection: { __typename?: 'Collection', id: number, slug: string, title: string }, entity: { __typename?: 'Attachment', id: number, url: string, name: string, fileSize?: string | null, contentType: string } | { __typename?: 'Collection', id: number, name: string, slug: string, title: string, updatedAt: string, counts: { __typename?: 'CollectionCounts', contents: number } } | { __typename?: 'Image', id: number, url: string, width: number, height: number, name: string, title: string, placeholder: { __typename?: 'ResizedImage', urls: { __typename?: 'RetinaImage', src: string } }, resized: { __typename?: 'ResizedImage', width: number, height: number, urls: { __typename?: 'RetinaImage', _1x: string, _2x: string } } } | { __typename?: 'Link', id: number, url: string, name: string } | { __typename?: 'Text', id: number, body: string, updatedAt: string, createdAt: string, name: string }, next?: { __typename?: 'Content', id: number } | null, previous?: { __typename?: 'Content', id: number } | null } } };
 
 export type HomePageQueryVariables = Exact<{
   per?: InputMaybe<Scalars['Int']>;

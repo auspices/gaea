@@ -8,7 +8,7 @@ export const CONTENT_ENTITY_HEADER_LINK_FRAGMENT = gql`
   fragment ContentEntityHeaderLinkFragment on Link {
     id
     url
-    name: toString(length: 35, from: CENTER)
+    name
   }
 `
 

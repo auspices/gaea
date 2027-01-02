@@ -1,5 +1,6 @@
 import {
   Icon,
+  Truncate,
   Joined,
   MenuItem,
   MenuLabel,
@@ -90,10 +91,10 @@ export const CollectionPage: React.FC = () => {
 
       <Joined direction="vertical" className="grow">
         <Joined direction="responsive">
-          <Joined className="grow">
+          <Joined className="breadcrumbs">
             <NavButton to={hrefs.collections()}>
               <Icon name="left" />
-              {username}
+              <Truncate>{username}</Truncate>
             </NavButton>
             <ActionMenu label={collection.title}>
               <MenuLabel>last updated {collection.updatedAt}</MenuLabel>

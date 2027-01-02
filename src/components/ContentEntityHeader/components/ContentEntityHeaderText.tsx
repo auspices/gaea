@@ -19,8 +19,9 @@ export type ContentEntityHeaderTextProps = {
 export const ContentEntityHeaderText: React.FC<
   ContentEntityHeaderTextProps
 > = ({ text }) => {
+  const firstLine = text.body.trimStart().split('\n', 1)[0]
   return (
-    <ActionMenu label={text.name}>
+    <ActionMenu label={firstLine || text.name}>
       <MenuItem asChild>
         <a
           rel="noreferrer"
