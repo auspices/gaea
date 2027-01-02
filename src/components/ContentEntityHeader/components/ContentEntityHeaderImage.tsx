@@ -10,7 +10,7 @@ export const CONTENT_ENTITY_HEADER_IMAGE_FRAGMENT = gql`
     url
     width
     height
-    name: toString(length: 35, from: CENTER)
+    name
   }
 `
 

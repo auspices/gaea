@@ -243,7 +243,7 @@ test('slow item navigation clears the content immediately and keeps the header m
   expect(await page.evaluate(() => history.length)).toEqual(length)
   await expect(page.locator('.detail')).toBeEmpty({ timeout: 1000 })
   await expect(
-    page.getByRole('button', { name: 'First', exact: true })
+    page.getByRole('button', { name: 'first draft', exact: true })
   ).toBeVisible()
   release()
   await expect(editor).toHaveValue('Second')
@@ -484,6 +484,10 @@ test('show page joins bordered content to the fields and fits tall photos below 
     await page.goto('/x/' + (index + 1))
     const detail = page.locator('.detail')
     await expect(detail).toHaveAttribute('data-kind', item.__typename)
+    if (item.__typename === 'Text')
+      await expect(page.locator('.detail-nav .menu-trigger')).toHaveText(
+        'The complete first line of a longer note'
+      )
     for (const [width, height] of [
       [1510, 824],
       [375, 660],

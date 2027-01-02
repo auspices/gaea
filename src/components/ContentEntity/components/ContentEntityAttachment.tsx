@@ -7,7 +7,7 @@ export const CONTENT_ENTITY_ATTACHMENT_FRAGMENT = gql`
   fragment ContentEntityAttachmentFragment on Attachment {
     id
     url
-    name: toString(length: 35, from: CENTER)
+    name
     fileSize
     contentType
   }

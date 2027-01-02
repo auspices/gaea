@@ -8,7 +8,7 @@ export const CONTENT_ENTITY_HEADER_ATTACHMENT_FRAGMENT = gql`
   fragment ContentEntityHeaderAttachmentFragment on Attachment {
     id
     url
-    name: toString(length: 35, from: CENTER)
+    name
   }
 `
 
