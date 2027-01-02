@@ -264,16 +264,46 @@ body {
   background: currentColor;
 }
 
+/* The second group gets the remaining width. On phones each group has its own row. */
+@media (min-width: 48em) {
+  .breadcrumbs {
+    max-width: 45%;
+  }
+  .breadcrumbs > .grow {
+    flex: 0 1 auto;
+  }
+}
+.breadcrumbs svg,
 .detail-nav svg,
 .detail-actions {
   flex-shrink: 0;
 }
+.detail-page {
+  height: calc(100dvh - 2 * var(--inset));
+}
+.detail-nav {
+  flex: none;
+}
+.detail-fields {
+  max-height: 35dvh;
+  overflow: auto;
+}
 .detail {
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+.detail > * {
+  min-height: 0;
+}
+.detail[data-kind='Image'],
+.detail[data-kind='Collection'] {
   padding-block: var(--iris-py);
+}
+.detail[data-kind='Image'] {
+  container-type: size;
 }
 .detail-link {
   display: flex;
@@ -288,6 +318,7 @@ body {
   padding: var(--iris-py) var(--iris-px);
 }
 .detail-link.collection-preview {
+  overflow: auto;
   color: var(--iris-primary);
 }
 .text-preview,
@@ -297,9 +328,9 @@ body {
 .external {
   color: var(--external);
 }
-.text-editor {
-  resize: vertical;
-  min-height: 12rem;
+.detail .text-editor {
+  resize: none;
+  min-height: 0;
 }
 
 .uploads {

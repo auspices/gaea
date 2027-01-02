@@ -1,5 +1,5 @@
 import { Joined, Button, Truncate, Icon } from '@auspices/iris'
-import React, { useCallback, useEffect } from 'react'
+import React, { useCallback, useEffect, useTransition } from 'react'
 import { gql } from 'graphql-tag'
 import { useSuspenseQuery } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
@@ -18,7 +18,6 @@ import {
   CONTENT_SETTINGS_FRAGMENT,
   ContentSettings,
 } from '../components/ContentSettings'
-import { imageReady } from '../components/ContentEntity/components/ContentEntityImage'
 import { useSampleCollectionContent } from '../hooks/useSampleCollectionContent'
 import {
   ContentPageQuery,
@@ -62,6 +61,7 @@ export const CONTENT_PAGE_QUERY = gql`
 export const ContentPage: React.FC = () => {
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  const [changingItem, startTransition] = useTransition()
 
   const hrefs = useHrefs()
   const { openRandom, sampling } = useSampleCollectionContent()
@@ -99,7 +99,8 @@ export const ContentPage: React.FC = () => {
 
       function openItem(itemId: number) {
         const path = hrefs.content(itemId)
-        if (path !== window.location.pathname) navigate(path)
+        if (path !== window.location.pathname)
+          startTransition(() => navigate(path))
       }
       switch (event.key) {
         case 'Escape':
@@ -135,14 +136,6 @@ export const ContentPage: React.FC = () => {
     },
   } = data
 
-  // On first open, show the controls immediately. When switching items,
-  // commit the title, metadata and photo together.
-  const [displayedId, setDisplayedId] = React.useState(content.id)
-  if (displayedId !== content.id) {
-    if (entity.__typename === 'Image') React.use(imageReady(entity))
-    setDisplayedId(content.id)
-  }
-
   function neighbor(item: typeof content.next, direction: 'Previous' | 'Next') {
     const previous = direction === 'Previous'
     const arrow = previous ? '←' : '→'
@@ -157,6 +150,7 @@ export const ContentPage: React.FC = () => {
         aria-label={direction}
         aria-keyshortcuts={previous ? 'ArrowLeft' : 'ArrowRight'}
         to={hrefs.content(item.id)}
+        startTransition={startTransition}
       >
         {arrow}
       </NavButton>
@@ -169,9 +163,9 @@ export const ContentPage: React.FC = () => {
         {[entity.name, collection.title, username, 'auspices'].join(' / ')}
       </title>
 
-      <Joined direction="vertical" className="grow">
+      <Joined direction="vertical" className="detail-page">
         <Joined direction="responsive" className="detail-nav">
-          <Joined className="grow">
+          <Joined className="breadcrumbs">
             <NavButton to={hrefs.collections()}>
               <Icon name="left" />
               <Truncate>{username}</Truncate>
@@ -203,9 +197,15 @@ export const ContentPage: React.FC = () => {
             )}
           </Joined>
         </Joined>
-        <ContentSettings key={content.id} content={content} />
-        <div className="detail grow">
-          <ContentEntity key={content.id} entity={entity} />
+        <div className="detail-fields" key={content.id}>
+          <ContentSettings content={content} />
+        </div>
+        <div
+          className="detail grow"
+          data-kind={entity.__typename}
+          aria-busy={changingItem}
+        >
+          {!changingItem && <ContentEntity key={content.id} entity={entity} />}
         </div>
       </Joined>
     </>

@@ -28,48 +28,24 @@ type ContentEntityImageProps = {
   image: ContentEntityImageFragment
 }
 
-function sources(image: ContentEntityImageFragment) {
-  return {
-    src: image.resized.urls._1x,
-    srcSet: image.resized.urls._2x + ' 2x',
-    placeholder: image.placeholder.urls.src,
-  }
-}
-
-// Reuse the same promise across transition retries without retaining old items.
-const pending = new WeakMap<ContentEntityImageFragment, Promise<void>>()
-
-export function imageReady(image: ContentEntityImageFragment) {
-  const existing = pending.get(image)
-  if (existing) return existing
-
-  const { src, srcSet, placeholder } = sources(image)
-  const preview = new window.Image()
-  const full = new window.Image()
-  preview.src = placeholder
-  full.srcset = srcSet
-  full.src = src
-
-  // Keep the previous item until either rendition can paint. Fall back to
-  // Iris's in-place loader if the image host is slow or unavailable.
-  const ready = Promise.race([
-    Promise.any([preview.decode(), full.decode()]).catch(() => undefined),
-    new Promise<void>((resolve) => setTimeout(resolve, 500)),
-  ])
-  pending.set(image, ready)
-  return ready
-}
-
 export const ContentEntityImage: React.FC<ContentEntityImageProps> = ({
   image,
 }) => {
+  const { width, height, urls } = image.resized
+  // Size the preview and final image together, relative to the space below the fields.
   return (
-    <Image
-      {...sources(image)}
-      width={image.resized.width}
-      height={image.resized.height}
-      alt={image.title ?? ''}
-      indicator
-    />
+    <div
+      style={{ width: `min(100%, ${width}px, ${(100 * width) / height}cqh)` }}
+    >
+      <Image
+        src={urls._1x}
+        srcSet={urls._2x + ' 2x'}
+        placeholder={image.placeholder.urls.src}
+        width={width}
+        height={height}
+        alt={image.title ?? ''}
+        indicator
+      />
+    </div>
   )
 }
